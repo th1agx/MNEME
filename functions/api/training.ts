@@ -64,6 +64,8 @@ interface FollowedTraderRow {
   followed_trader_handle: string | null;
   followed_trader_rank: number | null;
   selected_at: string | null;
+  daily_profit_target_pct: number | null;
+  daily_loss_limit_pct: number | null;
 }
 
 interface TrainingFollowerRow {
@@ -86,7 +88,8 @@ export const onRequestGet: PagesFunction<TrainingEnv> = async ({ env, request })
       env.MNEME_DB.prepare("SELECT * FROM paper_training_wallets WHERE trader_id IN (?, ?)").bind(...trainingBotIds).all<WalletRow>(),
       env.MNEME_DB.prepare("SELECT * FROM paper_training_positions WHERE trader_id IN (?, ?) ORDER BY updated_at DESC LIMIT 4000").bind(...trainingBotIds).all<PositionRow>(),
       env.MNEME_DB.prepare("SELECT * FROM paper_training_orders WHERE trader_id IN (?, ?) AND status != 'processing' ORDER BY executed_at DESC LIMIT 200").bind(...trainingBotIds).all<OrderRow>(),
-      env.MNEME_DB.prepare("SELECT followed_trader_id, followed_trader_handle, followed_trader_rank, selected_at FROM paper_training_settings WHERE id = 1").all<FollowedTraderRow>(),
+      env.MNEME_DB.prepare(`SELECT followed_trader_id, followed_trader_handle, followed_trader_rank, selected_at, daily_profit_target_pct, daily_loss_limit_pct
+        FROM paper_training_settings WHERE id = 1`).all<FollowedTraderRow>(),
       env.MNEME_DB.prepare(`SELECT source_trader_id, source_trader_handle, source_rank, win_rate, closed_trades, selection_mode, selected_at
         FROM paper_training_followers ORDER BY CASE selection_mode WHEN 'accuracy' THEN 0 ELSE 1 END, win_rate DESC, closed_trades DESC, source_rank ASC`)
         .all<TrainingFollowerRow>(),
@@ -122,6 +125,8 @@ export const onRequestGet: PagesFunction<TrainingEnv> = async ({ env, request })
         .all<{ trader_id: string; capital_added_usd: number }>(),
     ]);
     const followedTraderRow = followedTraderResult.results[0];
+    const dailyTargetPct = followedTraderRow?.daily_profit_target_pct ?? null;
+    const dailyLossLimitPct = followedTraderRow?.daily_loss_limit_pct ?? null;
     const capitalAddedByTrader = new Map(capitalTotalResult.results.map((row) => [row.trader_id, row.capital_added_usd]));
     const dailyByTrader = new Map(dailyResult.results.map((row) => [row.trader_id, row]));
 
@@ -162,7 +167,7 @@ export const onRequestGet: PagesFunction<TrainingEnv> = async ({ env, request })
         dailyPnlUsd: daily?.pnl_usd ?? 0,
         dailyReturnPct: daily?.return_pct ?? 0,
         dailyTargetReached: daily?.target_reached === 1,
-        dailyTargetProgressPct: daily ? Math.max(0, Math.min(100, daily.return_pct / 30 * 100)) : 0,
+        dailyTargetProgressPct: daily && dailyTargetPct ? Math.max(0, Math.min(100, daily.return_pct / dailyTargetPct * 100)) : 0,
         haltedAt: wallet.halted_at,
         haltReason: wallet.halt_reason,
         winRatePct: stats.closedTrades ? (stats.wins / stats.closedTrades) * 100 : null,
@@ -189,7 +194,7 @@ export const onRequestGet: PagesFunction<TrainingEnv> = async ({ env, request })
         selectedAt: row.selected_at,
       })),
       traderAccuracy: { selectionSamplesRequired: 5, windowDays: 30, bootstrap: "posição no Top de 30 dias enquanto a amostra de acerto é formada" },
-      execution: { feeRate: 0.001, slippageRate: 0.005, initialWalletUsd: 200_000, dailyTargetPct: 30, dailyTargetIsGoalOnly: true,
+      execution: { feeRate: 0.001, slippageRate: 0.005, initialWalletUsd: 200_000, dailyTargetPct, dailyLossLimitPct,
         scoreMeaning: "etiqueta de execucao, nao probabilidade de lucro" },
       paperCapital: { walletCount: walletResult.results.length, totalAllocatedUsd: walletResult.results.reduce((sum, wallet) => sum + wallet.initial_usd, 0) },
       bots: [
