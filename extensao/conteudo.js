@@ -122,13 +122,13 @@
     } catch (e) { /* sem som, segue */ }
   }
 
-  let sinais = [], testes = [], ultimo = null, dia = null, erro = "", desvio = 0, ultimoAvisado = "", ultimaFase = "", ultimaFaseTeste = "", respondidos = new Set();
+  let sinais = [], testes = [], estudos = [], estudosMonitorados = [], ultimo = null, dia = null, erro = "", desvio = 0, ultimoAvisado = "", ultimaFase = "", ultimaFaseTeste = "", respondidos = new Set();
 
   function buscar() {
     enviar({ tipo: "sinais" }, (r) => {
       if (chrome.runtime.lastError || !r) { erro = "extensão sem resposta"; return; }
       if (r.erro) { erro = r.erro; return; }
-      erro = ""; sinais = r.sinais || []; testes = r.testes || []; ultimo = r.ultimo || null; dia = r.dia || null;
+      erro = ""; sinais = r.sinais || []; testes = r.testes || []; estudos = r.estudos || []; estudosMonitorados = r.estudos_monitorados || []; ultimo = r.ultimo || null; dia = r.dia || null;
       if (r.agora) desvio = Date.parse(r.agora) - Date.now(); // usa o relógio do servidor
     });
   }
@@ -142,7 +142,7 @@
     desenhar();
   }
 
-  function blocoTeste(atual, agora) {
+  function blocoTeste(atual, agora, destaque = false) {
     if (!atual) return "";
     const { sinal, fase } = atual;
     const chave = `teste|${sinal.id}|${fase}`;
@@ -151,24 +151,52 @@
       if (fase === "preparar") bip(false);
       if (fase === "entrar") bip(true);
     }
-    const lado = sinal.direcao === "CALL" ? "▲ CALL" : "▼ PUT";
-    const estado = fase === "resultado" ? `resultado simulado: ${esc(String(sinal.resultado).toUpperCase())}` : fase === "entrar" ? "VALIDAR AGORA NO DEMO" : fase;
+    const chamada = L.chamadaTeste(sinal, fase);
+    const lado = sinal.direcao === "CALL" ? "call" : "put";
+    const resultado = fase === "resultado" ? `<div class="grande ${sinal.resultado === "ganho" ? "call" : sinal.resultado === "perda" ? "put" : "neutro"}">${esc(String(sinal.resultado).toUpperCase())}</div>` : `<div class="grande ${lado}">${chamada.direcao}</div>`;
     const tempo = fase === "preparar" || fase === "andamento" ? `<div class="tempo">${L.contagem(sinal, fase, agora)}</div>` : "";
     const pedir = (fase === "entrar" || fase === "andamento") && !respondidos.has(sinal.id)
-      ? `<div class="acoes acoes-teste"><input placeholder="payout %" inputmode="decimal"><button class="validar">validei no demo</button><button class="ignorar">não entrei</button></div>` : "";
-    return `<div class="teste"><div class="rotulo">TESTE EM VALIDAÇÃO · CONTA DEMO</div><div class="linha"><span>${esc(sinal.ativo)} · ${esc(sinal.tempo_grafico || "?")}</span><span>${estado}</span></div><div class="direcao">${lado}</div>
-      <div class="linha"><span>expiração ${esc(sinal.expiracao_min)} min</span><span>entrada ${new Date(sinal.entrada_em).toLocaleTimeString().slice(0, 5)}</span></div>${tempo}${pedir}<div class="msg">Hipótese em estudo — fora do placar oficial.</div></div>`;
+      ? `<div class="acoes acoes-teste"><input placeholder="payout %" inputmode="decimal"><button class="validar">testei no demo</button><button class="ignorar">não entrei</button></div>` : "";
+    const classe = destaque ? "teste destaque" : "teste";
+    return `<div class="${classe}"><div class="rotulo">${esc(chamada.titulo)}</div><div class="linha"><span>${esc(sinal.ativo)} · ${esc(sinal.tempo_grafico || "?")}</span><span>entrada ${new Date(sinal.entrada_em).toLocaleTimeString().slice(0, 5)}</span></div>${resultado}
+      <div class="linha"><span>expiração ${esc(sinal.expiracao_min)} min</span><span>conta demo</span></div>${tempo}${pedir}<div class="msg">${esc(chamada.instrucao)} Hipótese em validação; fora do placar oficial.</div></div>`;
+  }
+
+  function blocoEstudo(atual, agora) {
+    if (!atual) return "";
+    const { sinal, fase } = atual;
+    const lado = sinal.direcao === "CALL" ? "call" : "put";
+    const etapa = { preparar: "prepare observação", entrar: "janela de estudo", andamento: "acompanhando", apurando: "apurando", resultado: "resultado" }[fase] || "estudo";
+    const direcao = sinal.direcao === "CALL" ? "▲ CALL" : "▼ PUT";
+    const tempo = fase === "preparar" || fase === "andamento" ? `<div class="tempo">${L.contagem(sinal, fase, agora)}</div>` : "";
+    return `<div class="teste"><div class="rotulo">ESTUDO H1/M15 · ${esc(etapa)}</div><div class="linha"><span>${esc(sinal.nome || "Estratégia em estudo")}</span><span>${esc(sinal.ativo)} · ${esc(sinal.tempo_grafico || "15m")}</span></div>
+      <div class="grande ${lado}">${direcao}</div><div class="linha"><span>horizonte ${esc(sinal.expiracao_min)} min</span><span>fechamento M15</span></div>${tempo}<div class="msg">${esc(sinal.aviso || "Estudo em validação — não operar.")}</div></div>`;
+  }
+
+  function painelEstudo(atual, monitorados, agora) {
+    const ativo = blocoEstudo(atual, agora);
+    if (ativo || !monitorados.length) return ativo;
+    const nomes = monitorados.map((e) => `${esc(e.ativo)} · ${esc(e.tempo_grafico)} · ${esc(e.nome)}`).join("<br>");
+    return `<div class="teste"><div class="rotulo">ESTUDOS H1/M15 · MONITORANDO</div><div class="msg">${nomes}<br>Sem confluência ativa agora. Estudo em validação — não operar.</div></div>`;
   }
 
   function desenhar() {
     const agora = Date.now() + desvio;
     const atual = L.escolher(sinais, agora);
     const testeAtual = L.escolher(testes, agora);
+    const estudoAtual = L.escolher(estudos, agora);
+    if (!atual && testeAtual) {
+      corpo.innerHTML = blocoTeste(testeAtual, agora, true) + painelEstudo(estudoAtual, estudosMonitorados, agora);
+      const validar = raiz.querySelector(".validar"), ignorar = raiz.querySelector(".ignorar");
+      if (validar) validar.onclick = () => registrar(testeAtual.sinal, true, ".acoes-teste input");
+      if (ignorar) ignorar.onclick = () => registrar(testeAtual.sinal, false, ".acoes-teste input");
+      return;
+    }
     if (!atual) {
       const extra = erro ? [] : L.espera(ultimo, dia, agora);
       corpo.innerHTML = `<div class="grande neutro">aguardando</div><div class="msg">${esc(erro || "sem recomendação aprovada agora")}</div>` +
         extra.map((x) => `<div class="msg" style="color:#cfd6e0;margin-top:6px">${esc(x)}</div>`).join("");
-      corpo.innerHTML += blocoTeste(testeAtual, agora);
+      corpo.innerHTML += blocoTeste(testeAtual, agora) + painelEstudo(estudoAtual, estudosMonitorados, agora);
       const validar = raiz.querySelector(".validar"), ignorar = raiz.querySelector(".ignorar");
       if (validar && testeAtual) validar.onclick = () => registrar(testeAtual.sinal, true, ".acoes-teste input");
       if (ignorar && testeAtual) ignorar.onclick = () => registrar(testeAtual.sinal, false, ".acoes-teste input");
@@ -196,7 +224,7 @@
       ? `<div class="acoes"><input placeholder="payout %" inputmode="decimal"><button class="sim">entrei</button><button class="nao">não</button></div>` : "";
     corpo.innerHTML = `<div class="linha"><span>${esc(sinal.ativo)} · ${esc(sinal.tempo_grafico || "?")}</span><span>${titulo}</span></div>${meio}
         <div class="linha"><span>expiração ${esc(sinal.expiracao_min)} min</span><span>entrada ${new Date(sinal.entrada_em).toLocaleTimeString().slice(0, 5)}</span></div>
-        ${tempo}${pedir}${observacao ? '<div class="msg">Estudo ativo — não operar.</div>' : experimental ? '<div class="msg">Sugestão para operação manual — valide antes de entrar.</div>' : ""}<div class="msg">${esc(sinal.cenario)}</div>`;
+        ${tempo}${pedir}${observacao ? '<div class="msg">Estudo ativo — não operar.</div>' : experimental ? '<div class="msg">Sugestão para operação manual — valide antes de entrar.</div>' : ""}<div class="msg">${esc(sinal.cenario)}</div>${painelEstudo(estudoAtual, estudosMonitorados, agora)}`;
     const sim = raiz.querySelector(".sim"), nao = raiz.querySelector(".nao");
     if (sim) sim.onclick = () => registrar(sinal, true);
     if (nao) nao.onclick = () => registrar(sinal, false);

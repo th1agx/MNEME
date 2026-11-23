@@ -32,6 +32,7 @@ import pandas as pd
 from ..config import PASTA_DADOS
 from ..dados.armazem import ArmazemVelas
 from ..motor.ciclo import DIAS_DE_JANELA
+from ..setups import SETUPS
 from .leitura_grafico import leitura
 
 log = logging.getLogger("mneme.sinais")
@@ -83,6 +84,68 @@ class Servidor:
                     pares.append(par)
         return {"pares": pares}
 
+    def _estudos(self, cenario: dict, ativo: str, agora: datetime) -> list[dict]:
+        """Lê hipóteses configuradas para o HUD sem registrá-las como recomendação.
+
+        Estudos são calculados apenas sobre velas já recebidas. Eles ficam numa
+        coleção própria na resposta porque ainda não passaram pelo Motor/Risk
+        Engine e, portanto, não podem virar sinal oficial nem aceitar entrada.
+        """
+        if not self.mercado:
+            return []
+        configurados = cenario.get("estudos", [])
+        if not isinstance(configurados, list):
+            return []
+        armazem = ArmazemVelas(self.mercado)
+        saida: list[dict] = []
+        for estudo in configurados:
+            if not isinstance(estudo, dict):
+                continue
+            nome, par = str(estudo.get("nome", "")), "".join(c for c in str(estudo.get("ativo", "")).upper() if c.isalpha())
+            if ativo and par != ativo:
+                continue
+            setup = SETUPS.get(nome)
+            try:
+                expiracao, dias = int(estudo.get("expiracao_min")), int(estudo.get("janela_dias"))
+            except (TypeError, ValueError):
+                continue
+            if not setup or not par or expiracao <= 0 or dias <= 0:
+                continue
+            velas = armazem.ler(par, inicio=(pd.Timestamp(agora) - pd.Timedelta(days=dias)).to_pydatetime(), como_de=agora)
+            if velas.empty:
+                continue
+            sinal = setup(velas)
+            for quando, direcao in sinal[sinal != 0].items():
+                entrada = pd.Timestamp(quando) + pd.Timedelta(minutes=1)
+                vence = entrada + pd.Timedelta(minutes=expiracao)
+                if entrada > pd.Timestamp(agora) or vence < pd.Timestamp(agora):
+                    continue
+                direcao = "CALL" if int(direcao) > 0 else "PUT"
+                saida.append({"id": f"estudo|{nome}|{par}|{pd.Timestamp(quando).isoformat()}", "nome": nome, "ativo": par,
+                              "tempo_grafico": str(estudo.get("tempo_grafico", "15m")), "direcao": direcao,
+                              "expiracao_min": expiracao, "entrada_em": entrada.isoformat(), "decidido_em": pd.Timestamp(quando).isoformat(),
+                              "resultado": None, "aviso": "Estudo em validação — não operar."})
+        return sorted(saida, key=lambda item: item["entrada_em"], reverse=True)
+
+    @staticmethod
+    def _estudos_monitorados(cenario: dict, ativo: str) -> list[dict]:
+        """Metadados para o HUD informar que a pesquisa segue ativa sem sinal."""
+        configurados = cenario.get("estudos", [])
+        if not isinstance(configurados, list):
+            return []
+        saida = []
+        for estudo in configurados:
+            if not isinstance(estudo, dict):
+                continue
+            nome = str(estudo.get("nome", ""))
+            par = "".join(c for c in str(estudo.get("ativo", "")).upper() if c.isalpha())
+            if not nome or not par or (ativo and par != ativo):
+                continue
+            item = {"nome": nome, "ativo": par, "tempo_grafico": str(estudo.get("tempo_grafico", "15m"))}
+            if item not in saida:
+                saida.append(item)
+        return saida
+
     def sinais(self, ativo: str | None = None) -> dict:
         agora = self.relogio()
         cenario = json.loads(self.cenario.read_text(encoding="utf-8"))
@@ -129,7 +192,8 @@ class Servidor:
                 ultimo = ultimo or item  # as linhas vêm da mais nova para a mais velha
                 if entrada >= limite:
                     saida.append(item)
-        return {"agora": agora.isoformat(), "sinais": saida, "testes": testes, "dia": dia, "ultimo": ultimo}
+        return {"agora": agora.isoformat(), "sinais": saida, "testes": testes, "estudos": self._estudos(cenario, paridade, agora),
+                "estudos_monitorados": self._estudos_monitorados(cenario, paridade), "dia": dia, "ultimo": ultimo}
 
     def leitura(self, ativo: str | None = None) -> dict:
         """Velas, linhas e previsão da paridade pedida, recalculadas no máximo uma vez por minuto."""

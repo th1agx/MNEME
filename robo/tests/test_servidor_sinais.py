@@ -103,6 +103,43 @@ def test_separa_testes_de_sombra_das_recomendacoes_e_do_placar(ambiente):
     assert r["dia"] == {"aprovadas": {"sinais": 1, "ganhos": 0, "perdas": 0, "abertos": 1}, "testes": {"sinais": 1, "ganhos": 0, "perdas": 0, "abertos": 1}}
 
 
+def test_publica_estudo_h1_m15_em_area_separada_do_hud(ambiente, monkeypatch):
+    """Uma hipótese de prazo maior aparece como estudo, nunca como recomendação."""
+    d, s, base, pasta = ambiente
+    (pasta / "cenario.json").write_text(json.dumps({
+        "estrategias": ["ETHUSDT|expiracao_fixa|5m|5m"],
+        "estudos": [{"nome": "Fluxo H1 + pullback M15", "ativo": "EURUSD", "expiracao_min": 60, "janela_dias": 7}],
+        "cenario": "estudo",
+    }))
+    from mneme.dados.armazem import ArmazemVelas
+    import mneme.digitais.servidor_sinais as modulo
+
+    indice = pd.date_range("2026-11-16T12:00:00Z", periods=121, freq="min")
+    velas = pd.DataFrame({"abertura_em": indice, "abertura": 1.1, "maxima": 1.101, "minima": 1.099,
+                          "fechamento": 1.1, "volume": 1.0, "volume_cotacao": 1.0, "volume_comprador": 0.5,
+                          "recebido_em": indice + pd.Timedelta(minutes=1),
+                          "origem": "teste", "negocios": 1})
+    mercado = pasta / "mercado"
+    ArmazemVelas(mercado).gravar("EURUSD", velas, AGORA.to_pydatetime())
+    s.mercado = mercado
+
+    def candidata(v):
+        sinal = pd.Series(0, index=v.index, dtype=int)
+        sinal.iloc[-1] = 1
+        return sinal
+
+    monkeypatch.setitem(modulo.SETUPS, "Fluxo H1 + pullback M15", candidata)
+    status, r = pedir(f"{base}/api/sinais")
+
+    assert status == 200 and r["sinais"] == []
+    assert r["estudos"] == [{"id": "estudo|Fluxo H1 + pullback M15|EURUSD|2026-11-16T14:00:00+00:00",
+                              "nome": "Fluxo H1 + pullback M15", "ativo": "EURUSD", "tempo_grafico": "15m",
+                              "direcao": "CALL", "expiracao_min": 60, "entrada_em": "2026-11-16T14:01:00+00:00",
+                              "decidido_em": "2026-11-16T14:00:00+00:00", "resultado": None,
+                              "aviso": "Estudo em validação — não operar."}]
+    assert r["estudos_monitorados"] == [{"nome": "Fluxo H1 + pullback M15", "ativo": "EURUSD", "tempo_grafico": "15m"}]
+
+
 def test_lista_as_paridades_configuradas_e_filtra_os_sinais_no_hud(ambiente):
     d, _, base, pasta = ambiente
     (pasta / "cenario.json").write_text(json.dumps({"estrategias": ["ETHUSDT|expiracao_fixa|5m|5m", "EURJPY|expiracao_fixa|5m|5m"], "cenario": "pares"}))

@@ -53,6 +53,17 @@
     return valor !== false;
   }
 
+  /** Uma hipótese em validação ainda não é um sinal aprovado, mas pode orientar o teste manual na conta demo. */
+  function chamadaTeste(sinal, fase) {
+    const direcao = sinal.direcao === "CALL" ? "▲ CALL" : "▼ PUT";
+    const titulo = fase === "preparar" ? "SUGESTÃO DEMO · PREPARE"
+      : fase === "entrar" ? "SUGESTÃO DEMO · ENTRE AGORA"
+        : fase === "andamento" ? "SUGESTÃO DEMO · EM ANDAMENTO"
+          : fase === "resultado" ? "RESULTADO DO TESTE"
+            : "SUGESTÃO DEMO · APURANDO";
+    return { titulo, direcao, instrucao: "Entre somente na conta demo e registre o resultado." };
+  }
+
   /** A estrutura só muda com uma vela nova, não a cada variação do preço dentro dela. */
   function chaveEstrutura(leitura) {
     return leitura && leitura.previsao ? String(leitura.previsao.vela || "") : "";
@@ -129,5 +140,5 @@
     return linhas;
   }
 
-  globalThis.MnemeLogica = { fase, escolher, contagem, payout, corretora, somLigado, chaveEstrutura, paresDoMenu, limites, escala, resumo, espera };
+  globalThis.MnemeLogica = { fase, escolher, contagem, payout, corretora, somLigado, chamadaTeste, chaveEstrutura, paresDoMenu, limites, escala, resumo, espera };
 })();

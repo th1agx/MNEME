@@ -41,11 +41,11 @@ from .setups import NOME_FIMATHE, SETUPS
 
 # Só entram pares cuja coleta de velas fechadas está ativa. EUR/USD é avaliado
 # na mesma régua de expiração fixa, mas permanece em sombra até aprovação humana.
-PARES = ("EURUSD", "BTCUSDT", "ETHUSDT", "SOLUSDT")
+PARES = ("EURUSD", "GBPUSD", "USDJPY", "EURJPY", "EURGBP", "BTCUSDT", "ETHUSDT", "SOLUSDT")
 MINUTOS = (5, 15, 60)
-# Forex está em pesquisa focada no intraday curto; a lista geral continua
-# disponível para os demais mercados sem abrir hipótese EUR/USD em H1.
-MINUTOS_POR_PAR = {"EURUSD": (5, 15)}
+# Forex em estudo de fluxo: H1 dá o contexto e M15 fecha o gatilho. As
+# hipóteses seguem em pesquisa, sem promover a configuração operacional.
+MINUTOS_POR_PAR = {par: (15, 60) for par in ("EURUSD", "GBPUSD", "USDJPY", "EURJPY", "EURGBP")}
 PAYOUT = 0.85  # o mesmo empate de todos os estudos de direção; o payout real será medido por corretora
 # A Fimathe depende da configuração da tela; sem ela não gera sinal, então fica fora das hipóteses automáticas.
 SETUPS_HIPOTESE = {nome: funcao for nome, funcao in SETUPS.items() if nome != NOME_FIMATHE}

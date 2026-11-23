@@ -148,6 +148,68 @@ def reversao_movimento_forte(v: pd.DataFrame) -> pd.Series:
     return (retorno_hora < -2 * desvio).astype(int) - (retorno_hora > 2 * desvio).astype(int)
 
 
+# ---------- fluxo em múltiplos tempos ----------
+
+def _velas_fechadas(v: pd.DataFrame, tempo: str) -> pd.DataFrame:
+    """OHLCV no tempo maior, descartando o bloco ainda em formação."""
+    minutos = int(pd.Timedelta(tempo) / pd.Timedelta(minutes=1))
+    grupos = v.resample(tempo, label="left", closed="left")
+    maior = grupos.agg({"abertura": "first", "maxima": "max", "minima": "min", "fechamento": "last", "volume": "sum"})
+    return maior[grupos["fechamento"].count() == minutos]
+
+
+def _h1_e_m15(v: pd.DataFrame) -> tuple[pd.DataFrame, pd.DatetimeIndex, pd.Series]:
+    """Retorna M15, seus fechamentos e a direção H1 já conhecida naquele instante."""
+    h1 = _velas_fechadas(v, "60min")
+    rapida, lenta = ema(h1["fechamento"], 20), ema(h1["fechamento"], 50)
+    fluxo = ((rapida > lenta) & (rapida.diff() > 0)).astype(int) - ((rapida < lenta) & (rapida.diff() < 0)).astype(int)
+    fluxo.index = fluxo.index + pd.Timedelta(minutes=59)  # a H1 só existe quando fecha
+    m15 = _velas_fechadas(v, "15min")
+    fecha_m15 = pd.DatetimeIndex(m15.index + pd.Timedelta(minutes=14))
+    return m15, fecha_m15, fluxo.reindex(fecha_m15, method="ffill").fillna(0).astype(int)
+
+
+def _publicar_m15(v: pd.DataFrame, sinais: pd.Series, fechamentos: pd.DatetimeIndex) -> pd.Series:
+    """O sinal aparece no relógio de 1 minuto apenas após o fechamento da M15."""
+    saida = pd.Series(0, index=v.index, dtype="int8")
+    validos = fechamentos.isin(saida.index)
+    saida.loc[fechamentos[validos]] = sinais.to_numpy(dtype="int8")[validos]
+    return saida
+
+
+def fluxo_h1_pullback_m15(v: pd.DataFrame) -> pd.Series:
+    """Candidata: tendência H1 e retomada M15 após pullback de até três velas."""
+    m15, fechamentos, fluxo = _h1_e_m15(v)
+    rapida, lenta = ema(m15["fechamento"], 9), ema(m15["fechamento"], 21)
+    tocou_abaixo = (m15["minima"] <= lenta).rolling(3, min_periods=1).max().astype(bool)
+    tocou_acima = (m15["maxima"] >= lenta).rolling(3, min_periods=1).max().astype(bool)
+    alta = (fluxo.to_numpy() == 1) & tocou_abaixo & (m15["fechamento"] > rapida) & (m15["fechamento"] > m15["abertura"])
+    baixa = (fluxo.to_numpy() == -1) & tocou_acima & (m15["fechamento"] < rapida) & (m15["fechamento"] < m15["abertura"])
+    sinal = alta.astype(int) - baixa.astype(int)
+    return _publicar_m15(v, sinal.where(sinal.ne(sinal.shift()), 0), fechamentos)
+
+
+def rompimento_h1_reteste_m15(v: pd.DataFrame) -> pd.Series:
+    """Candidata: rompimento de nível H1 e reteste M15 nos quatro candles seguintes."""
+    m15, fechamentos, fluxo = _h1_e_m15(v)
+    h1 = _velas_fechadas(v, "60min")
+    niveis = pd.DataFrame({
+        "resistencia": h1["maxima"].rolling(20).max().shift(1),
+        "suporte": h1["minima"].rolling(20).min().shift(1),
+    }, index=h1.index + pd.Timedelta(minutes=59)).reindex(fechamentos, method="ffill")
+    niveis.index = m15.index  # depois do alinhamento por fechamento, compara com a própria vela M15
+    rompe_alta = m15["fechamento"] > niveis["resistencia"].to_numpy()
+    rompe_baixa = m15["fechamento"] < niveis["suporte"].to_numpy()
+    nivel_alta = niveis["resistencia"].where(rompe_alta).ffill(limit=4)
+    nivel_baixa = niveis["suporte"].where(rompe_baixa).ffill(limit=4)
+    alta = ((fluxo.to_numpy() == 1) & rompe_alta.shift(1).rolling(4, min_periods=1).max().astype(bool) & ~rompe_alta
+            & (m15["minima"] <= nivel_alta) & (m15["fechamento"] > nivel_alta) & (m15["fechamento"] > m15["abertura"]))
+    baixa = ((fluxo.to_numpy() == -1) & rompe_baixa.shift(1).rolling(4, min_periods=1).max().astype(bool) & ~rompe_baixa
+             & (m15["maxima"] >= nivel_baixa) & (m15["fechamento"] < nivel_baixa) & (m15["fechamento"] < m15["abertura"]))
+    sinal = alta.astype(int) - baixa.astype(int)
+    return _publicar_m15(v, sinal.where(sinal.ne(sinal.shift()), 0), fechamentos)
+
+
 SETUPS: dict[str, Callable[[pd.DataFrame], pd.Series]] = {
     NOME_FIMATHE: fimathe,
     "Rejeição em suporte/resistência": sr_rejeicao,
@@ -159,6 +221,8 @@ SETUPS: dict[str, Callable[[pd.DataFrame], pd.Series]] = {
     "Martelo / estrela cadente (sozinho)": so_pin_bar,
     "Três velas da mesma cor (continua)": tres_velas,
     "Reversão após movimento forte de 1 h": reversao_movimento_forte,
+    "Fluxo H1 + pullback M15": fluxo_h1_pullback_m15,
+    "Rompimento H1 + reteste M15": rompimento_h1_reteste_m15,
 }
 
 

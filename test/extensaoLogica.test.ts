@@ -4,6 +4,7 @@ type Sinal = { entrada_em: string; expiracao_min: number; resultado: string | nu
 let L: {
   fase(s: Sinal, agora: number): string; escolher(s: Sinal[], agora: number): { sinal: Sinal; fase: string } | null;
   contagem(s: Sinal, f: string, agora: number): string; payout(t: string): number | null; corretora(h: string): string; somLigado(valor: unknown): boolean; chaveEstrutura(leitura: unknown): string; paresDoMenu(pares: unknown[]): { ativo: string; tempo_grafico: string }[];
+  chamadaTeste(s: { direcao: string }, fase: string): { titulo: string; direcao: string; instrucao: string };
 };
 
 beforeAll(async () => {
@@ -59,6 +60,15 @@ describe("card da extensão", () => {
   it("mantém o som ligado por padrão e respeita quando a pessoa o desliga", () => {
     expect(L.somLigado(undefined)).toBe(true);
     expect(L.somLigado(false)).toBe(false);
+  });
+
+  it("transforma uma oportunidade em teste em sugestão clara para a conta demo", () => {
+    expect(L.chamadaTeste({ direcao: "CALL" }, "entrar")).toEqual({
+      titulo: "SUGESTÃO DEMO · ENTRE AGORA",
+      direcao: "▲ CALL",
+      instrucao: "Entre somente na conta demo e registre o resultado.",
+    });
+    expect(L.chamadaTeste({ direcao: "PUT" }, "preparar").titulo).toBe("SUGESTÃO DEMO · PREPARE");
   });
 
   it("mantém o mesmo traçado enquanto a vela atual apenas muda de preço", () => {

@@ -31,14 +31,14 @@ def test_vocabulario_fechado_recusa_o_que_nao_existe():
             validar(ruim, "llm")
 
 
-def test_eurusd_entra_na_fila_de_aprendizado_com_o_mesmo_vocabulario_fechado():
-    hipotese = validar({"setup": SETUP, "filtro": "sessao_americana", "par": "eurusd", "minutos": 5}, "pessoa")
+def test_pares_forex_entram_na_fila_h1_m15_com_o_mesmo_vocabulario_fechado():
+    hipotese = validar({"setup": SETUP, "filtro": "sessao_americana", "par": "eurusd", "minutos": 60}, "pessoa")
     assert hipotese.par == "EURUSD"
-    assert "EURUSD" in PARES
+    assert {"EURUSD", "GBPUSD", "USDJPY", "EURJPY", "EURGBP"}.issubset(PARES)
     eurusd = [h for h in todas_as_combinacoes() if h.par == "EURUSD"]
-    assert eurusd and {h.minutos for h in eurusd} == {5, 15}
+    assert eurusd and {h.minutos for h in eurusd} == {15, 60}
     with pytest.raises(ValueError):
-        validar({"setup": SETUP, "filtro": "sessao_americana", "par": "EURUSD", "minutos": 60}, "pessoa")
+        validar({"setup": SETUP, "filtro": "sessao_americana", "par": "EURUSD", "minutos": 5}, "pessoa")
 
 
 def test_filtros_nao_olham_o_futuro():
