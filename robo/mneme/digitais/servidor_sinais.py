@@ -5,6 +5,8 @@ Escuta só dentro da VPS (o compose publica em 127.0.0.1:8787); a extensão cheg
 
 - GET  /api/sinais          sinais dos últimos 30 minutos das estratégias de `dados/digitais/cenario.json`, com o resultado,
                             o último sinal e o placar do dia (desde a meia-noite de Brasília)
+- GET  /api/historico       histórico do cenário por paridade, estratégia e hora de Brasília, separado entre teste demo
+                            e recomendação paper; taxa, P&L médio e payout vêm do diário já apurado
 - GET  /api/leitura         velas, linhas que o motor lê e a previsão (probabilidade e cone) para o gráfico
 - POST /api/sinais/entrada  o que a pessoa fez: entrou ou não e o payout que a corretora mostrou (captura assistida)
 
@@ -22,6 +24,7 @@ import logging
 import os
 import sqlite3
 import threading
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -158,12 +161,12 @@ class Servidor:
         saida, testes = [], []
         dia = {"aprovadas": {"sinais": 0, "ganhos": 0, "perdas": 0, "abertos": 0},
                "testes": {"sinais": 0, "ganhos": 0, "perdas": 0, "abertos": 0}}
-        ultimo = None
+        ultimo, bloqueios = None, Counter()
         if estrategias:
             con = self._diario()
             try:
                 marcas = ",".join("?" * len(estrategias))
-                linhas = con.execute(f"SELECT chave, estrategia, ativo, decidido_em, sinal, situacao, resultado, tipo FROM decisoes "
+                linhas = con.execute(f"SELECT chave, estrategia, ativo, decidido_em, sinal, situacao, resultado, tipo, motivos_recusa FROM decisoes "
                                      f"WHERE estrategia IN ({marcas}) ORDER BY decidido_em DESC LIMIT 100", estrategias).fetchall()
             finally:
                 con.close()
@@ -188,12 +191,72 @@ class Servidor:
                 if l["tipo"] == "sombra":
                     if entrada >= limite:
                         testes.append(item)
+                        bloqueios.update(str(motivo) for motivo in json.loads(l["motivos_recusa"]) if str(motivo).strip())
                     continue  # hipótese em estudo: não é recomendação nem entra no placar
                 ultimo = ultimo or item  # as linhas vêm da mais nova para a mais velha
                 if entrada >= limite:
                     saida.append(item)
-        return {"agora": agora.isoformat(), "sinais": saida, "testes": testes, "estudos": self._estudos(cenario, paridade, agora),
-                "estudos_monitorados": self._estudos_monitorados(cenario, paridade), "dia": dia, "ultimo": ultimo}
+        return {"agora": agora.isoformat(), "sinais": saida, "testes": testes, "dia": dia, "ultimo": ultimo,
+                "bloqueios": [{"motivo": motivo, "ocorrencias": ocorrencias} for motivo, ocorrencias in sorted(bloqueios.items(), key=lambda item: (-item[1], item[0]))[:3]],
+                "estudos": self._estudos(cenario, paridade, agora), "estudos_monitorados": self._estudos_monitorados(cenario, paridade)}
+
+    def historico(self, ativo: str | None = None) -> dict:
+        """Mede o diário completo do cenário sem promover hipótese a recomendação.
+
+        A taxa ignora empates e a expectativa é a média do P&L já apurado.
+        A hora é a da entrada em Brasília, para permitir comparar janelas iguais
+        para a pessoa que acompanha a corretora.
+        """
+        estrategias = list(json.loads(self.cenario.read_text(encoding="utf-8")).get("estrategias", []))
+        paridade = "".join(c for c in str(ativo or "").upper() if c.isalpha())
+        if paridade:
+            estrategias = [e for e in estrategias if e.split("|")[0] == paridade]
+            if not estrategias:
+                raise ErroPedido(404, "paridade não configurada no cenário")
+        grupos: dict[tuple[str, str, int, str], list[sqlite3.Row]] = {}
+        if estrategias:
+            con = self._diario()
+            try:
+                marcas = ",".join("?" * len(estrategias))
+                linhas = con.execute(f"SELECT estrategia, ativo, sinal, tipo, situacao, resultado, pnl, tamanho FROM decisoes "
+                                    f"WHERE estrategia IN ({marcas})", estrategias).fetchall()
+            finally:
+                con.close()
+            for linha in linhas:
+                sinal = json.loads(linha["sinal"])
+                entrada = pd.Timestamp(sinal.get("entrada_em"))
+                if entrada.tzinfo is None:
+                    entrada = entrada.tz_localize("UTC")
+                hora = int(entrada.tz_convert(BRASILIA).hour)
+                categoria = "testes_demo" if linha["tipo"] == "sombra" else "recomendacoes_paper"
+                grupos.setdefault((linha["ativo"], linha["estrategia"], hora, categoria), []).append(linha)
+
+        def medir(linhas: list[sqlite3.Row]) -> dict:
+            ganhos = sum(l["resultado"] == "ganho" for l in linhas)
+            perdas = sum(l["resultado"] == "perda" for l in linhas)
+            empates = sum(l["resultado"] == "empate" for l in linhas)
+            fechadas = [l for l in linhas if l["situacao"] == "encerrada"]
+            p = ganhos + perdas
+            retornos = [float(l["pnl"]) / float(l["tamanho"]) for l in fechadas if l["pnl"] is not None and float(l["tamanho"]) > 0]
+            expectativa = round(sum(retornos) / len(retornos), 6) if retornos else None
+            return {"sinais": len(linhas), "ganhos": ganhos, "perdas": perdas, "empates": empates,
+                    "abertos": sum(l["situacao"] == "aberta" for l in linhas), "sem_preco": sum(l["situacao"] == "sem_preco" for l in linhas),
+                    "acerto": ganhos / p if p else None, "expectativa": expectativa}
+
+        saida = []
+        for (par, estrategia, hora, categoria), linhas in grupos.items():
+            medida = medir(linhas)
+            payouts = [float(json.loads(l["sinal"]).get("payout")) for l in linhas if isinstance(json.loads(l["sinal"]).get("payout"), (int, float))]
+            payout_medio = sum(payouts) / len(payouts) if payouts else None
+            saida.append({"ativo": par, "estrategia": estrategia, "hora_brasilia": hora, "categoria": categoria, **medida,
+                          "payout_medio": payout_medio, "ponto_equilibrio": 1 / (1 + payout_medio) if payout_medio else None})
+        ordem = {"recomendacoes_paper": 0, "testes_demo": 1}
+        saida.sort(key=lambda item: (ordem[item["categoria"]], item["ativo"], item["estrategia"], item["hora_brasilia"]))
+        resumo = {}
+        for categoria in ("testes_demo", "recomendacoes_paper"):
+            todas = [linha for linhas in grupos.values() for linha in linhas if ("testes_demo" if linha["tipo"] == "sombra" else "recomendacoes_paper") == categoria]
+            resumo[categoria] = medir(todas)
+        return {"grupos": saida, "resumo": resumo}
 
     def leitura(self, ativo: str | None = None) -> dict:
         """Velas, linhas e previsão da paridade pedida, recalculadas no máximo uma vez por minuto."""
@@ -261,6 +324,9 @@ def criar_servidor(s: Servidor, endereco: str, porta: int) -> ThreadingHTTPServe
                     return self._responder(200, s.sinais(ativo))
                 if metodo == "GET" and caminho.path == "/api/pares":
                     return self._responder(200, s.pares())
+                if metodo == "GET" and caminho.path == "/api/historico":
+                    ativo = parse_qs(caminho.query).get("ativo", [None])[-1]
+                    return self._responder(200, s.historico(ativo))
                 if metodo == "GET" and caminho.path == "/api/leitura":
                     ativo = parse_qs(caminho.query).get("ativo", [None])[-1]
                     return self._responder(200, s.leitura(ativo))

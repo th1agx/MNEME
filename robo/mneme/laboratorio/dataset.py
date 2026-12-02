@@ -61,8 +61,25 @@ def _retornos(serie: pd.Series, prefixo: str) -> pd.DataFrame:
     return x
 
 
+def _por_minuto(eventos: pd.DataFrame, colunas: list[str]) -> pd.DataFrame:
+    """Eventos só ficam disponíveis a partir da hora de recebimento, quando ela existe."""
+    if eventos is None or eventos.empty:
+        return pd.DataFrame(columns=colunas)
+    presentes = [c for c in colunas if c in eventos]
+    if not presentes:
+        return pd.DataFrame(columns=colunas)
+    dados = eventos[["ocorrido_em", *presentes, *(["recebido_em"] if "recebido_em" in eventos else [])]].copy()
+    ocorrido = pd.to_datetime(dados["ocorrido_em"], utc=True)
+    recebido = pd.to_datetime(dados["recebido_em"], utc=True) if "recebido_em" in dados else ocorrido
+    dados["disponivel_em"] = recebido.fillna(ocorrido)
+    # Mantém somente minutos que realmente receberam uma observação. Minutos vazios
+    # não podem bloquear o `ffill` posterior com uma linha inteira de NaN.
+    return dados.dropna(subset=["disponivel_em"]).set_index("disponivel_em")[presentes].sort_index().resample("1min").last().dropna(how="all")
+
+
 def construir(v: pd.DataFrame, funding: pd.DataFrame | None = None, referencia: pd.DataFrame | None = None,
-              eventos: pd.Series | None = None) -> pd.DataFrame:
+              eventos: pd.Series | None = None, livro: pd.DataFrame | None = None,
+              open_interest: pd.DataFrame | None = None) -> pd.DataFrame:
     """Uma linha por vela de 1 minuto. Tudo usa apenas o que já estava disponível ao fechar aquela vela."""
     v = continuas(v)
     f = v["fechamento"]
@@ -91,12 +108,26 @@ def construir(v: pd.DataFrame, funding: pd.DataFrame | None = None, referencia: 
     partes.append(relogio)
 
     if funding is not None and not funding.empty:
-        taxa = funding.set_index("ocorrido_em")["funding"].sort_index()
+        dados_funding = _por_minuto(funding, ["funding"])
+        taxa = dados_funding["funding"].sort_index()
         taxa = taxa[~taxa.index.duplicated()]
         d = pd.DataFrame({"d_funding": taxa, "d_funding_delta": taxa.diff(), "d_funding_media_21": taxa.rolling(21).mean(),
                           "d_funding_z_90": (taxa - taxa.rolling(90).mean()) / taxa.rolling(90).std()})
         # Funding de T só se conhece depois de T: a vela aberta em T ainda não pode depender dele antes de fechar, e fecha depois de T.
         partes.append(d.reindex(v.index, method="ffill"))
+
+    dados_livro = _por_minuto(livro, ["desequilibrio_5", "profundidade_5"])
+    if not dados_livro.empty:
+        dados_livro = dados_livro.reindex(v.index, method="ffill")
+        partes.append(dados_livro.rename(columns={
+            "desequilibrio_5": "f_livro_desequilibrio_5",
+            "profundidade_5": "f_livro_profundidade_5",
+        }))
+
+    oi = _por_minuto(open_interest, ["open_interest"])
+    if not oi.empty:
+        oi = oi.reindex(v.index, method="ffill")["open_interest"]
+        partes.append(pd.DataFrame({"d_open_interest_delta_60": oi.pct_change(60, fill_method=None)}, index=v.index))
 
     if eventos is not None and len(eventos):
         momentos = np.sort(pd.DatetimeIndex(eventos).as_unit("ns").asi8)

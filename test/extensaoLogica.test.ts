@@ -3,8 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 type Sinal = { entrada_em: string; expiracao_min: number; resultado: string | null; id: string };
 let L: {
   fase(s: Sinal, agora: number): string; escolher(s: Sinal[], agora: number): { sinal: Sinal; fase: string } | null;
-  contagem(s: Sinal, f: string, agora: number): string; payout(t: string): number | null; corretora(h: string): string; somLigado(valor: unknown): boolean; chaveEstrutura(leitura: unknown): string; paresDoMenu(pares: unknown[]): { ativo: string; tempo_grafico: string }[];
-  chamadaTeste(s: { direcao: string }, fase: string): { titulo: string; direcao: string; instrucao: string };
+  contagem(s: Sinal, f: string, agora: number): string; payout(t: string): number | null; corretora(h: string): string; somLigado(valor: unknown): boolean; chaveEstrutura(leitura: unknown): string; paresDoMenu(pares: unknown[]): { ativo: string; tempo_grafico: string }[]; chamadaTeste(s: { direcao: string }, fase: string): { titulo: string; direcao: string; instrucao: string }; linhasHistorico(historico: unknown): string[];
 };
 
 beforeAll(async () => {
@@ -48,6 +47,12 @@ describe("card da extensão", () => {
     expect(E(null, { aprovadas: { sinais: 0, ganhos: 0, perdas: 0, abertos: 0 }, testes: { sinais: 0, ganhos: 0, perdas: 0, abertos: 0 } }, 0)).toEqual(["Hoje: nenhuma indicação aprovada", "Hoje · testes demo: nenhum"]);
   });
 
+  it("explica o bloqueio recente sem transformar o teste em recomendação", () => {
+    const E = (globalThis as unknown as { MnemeLogica: { espera(u: unknown, d: unknown, a: number, b: unknown[]): string[] } }).MnemeLogica.espera;
+    expect(E(null, null, 0, [{ motivo: "expectativa não positiva nesta modalidade", ocorrencias: 2 }]))
+      .toEqual(["Bloqueio recente: expectativa não positiva nesta modalidade (2)"]);
+  });
+
   it("lê o payout em porcentagem e reconhece a corretora", () => {
     expect(L.payout("87")).toBe(0.87);
     expect(L.payout("87,5%")).toBe(0.875);
@@ -80,6 +85,12 @@ describe("card da extensão", () => {
   it("oferece Todas e cada par configurado no menu do HUD", () => {
     expect(L.paresDoMenu([{ ativo: "EURUSD", tempo_grafico: "5m" }, { ativo: "EURJPY", tempo_grafico: "5m" }, { ativo: "EURUSD", tempo_grafico: "5m" }]))
       .toEqual([{ ativo: "", tempo_grafico: "" }, { ativo: "EURUSD", tempo_grafico: "5m" }, { ativo: "EURJPY", tempo_grafico: "5m" }]);
+  });
+
+  it("resume o histórico sem chamar teste demo de recomendação", () => {
+    expect(L.linhasHistorico({ resumo: { testes_demo: { sinais: 3, ganhos: 1, perdas: 1, expectativa: -0.05 }, recomendacoes_paper: { sinais: 0, ganhos: 0, perdas: 0, expectativa: null } },
+      grupos: [{ ativo: "EURUSD", hora_brasilia: 10, categoria: "testes_demo", ganhos: 1, perdas: 1, expectativa: -0.05, payout_medio: 0.85, ponto_equilibrio: 1 / 1.85 }] }))
+      .toEqual(["TESTES DEMO · 1/1 · 50,0% · exp. -5,0%", "RECOMENDAÇÕES PAPER · nenhuma", "EURUSD · 10h · teste demo · 1/1 · 50,0% · exp. -5,0% · equilíbrio 54,1%"]);
   });
 });
 

@@ -48,7 +48,9 @@ def _dados(armazem: ArmazemVelas, raiz: str, par: str, contexto: bool = False) -
     eventos = ArmazemEventos(raiz)
     calendario = eventos.ler("calendario", "GLOBAL", fim=SELADO_DESDE)
     fomc = calendario.loc[calendario["nome"] == "Decisão do FOMC", "ocorrido_em"].drop_duplicates() if not calendario.empty else pd.Series(dtype="datetime64[ms, UTC]")
-    x = com_macro(construir(v, eventos.ler("funding", par, fim=SELADO_DESDE), referencia, fomc), eventos.ler("resultados_macro", "GLOBAL", fim=SELADO_DESDE))
+    x = com_macro(construir(v, eventos.ler("funding", par, fim=SELADO_DESDE), referencia, fomc,
+                            eventos.ler("livro", par, fim=SELADO_DESDE), eventos.ler("open_interest", par, fim=SELADO_DESDE)),
+                  eventos.ler("resultados_macro", "GLOBAL", fim=SELADO_DESDE))
     if contexto:
         x = x.join(contexto_maior(v))
     return x, v, impressao_dos_dados(v)
@@ -71,7 +73,7 @@ def _ler(pasta: Path, nome: str, padrao):
 
 def fase_custos(raiz: str, pasta: Path) -> dict:
     eventos = ArmazemEventos(raiz)
-    custos = {par: custos_do_livro(eventos.ler("livro", par)) for par in PARES}
+    custos = {par: custos_do_livro(eventos.ler("livro", par, fim=SELADO_DESDE)) for par in PARES}
     _guardar(pasta, "custos", custos)
     print(json.dumps(custos, ensure_ascii=False), flush=True)
     return custos

@@ -129,7 +129,7 @@
   }
 
   /** O que o card mostra enquanto não há sinal: só o placar, sem confundir histórico com indicação atual. */
-  function espera(ultimo, dia, agora) {
+  function espera(ultimo, dia, agora, bloqueios = []) {
     const linhas = [];
     if (dia) {
       const aprovado = dia.aprovadas || dia; // compatível com o servidor anterior enquanto ele atualiza
@@ -137,8 +137,30 @@
       linhas.push(aprovado.sinais ? `Hoje · aprovadas: ${aprovado.sinais} sinais · ${aprovado.ganhos} ✓ · ${aprovado.perdas} ✗${aprovado.abertos ? ` · ${aprovado.abertos} em andamento` : ""}` : "Hoje: nenhuma indicação aprovada");
       if (teste) linhas.push(teste.sinais ? `Hoje · testes demo: ${teste.sinais} sinais · ${teste.ganhos} ✓ · ${teste.perdas} ✗${teste.abertos ? ` · ${teste.abertos} em andamento` : ""}` : "Hoje · testes demo: nenhum");
     }
+    const recente = Array.isArray(bloqueios) && bloqueios[0];
+    if (recente && recente.motivo) linhas.push(`Bloqueio recente: ${recente.motivo} (${Number(recente.ocorrencias) || 1})`);
     return linhas;
   }
 
-  globalThis.MnemeLogica = { fase, escolher, contagem, payout, corretora, somLigado, chamadaTeste, chaveEstrutura, paresDoMenu, limites, escala, resumo, espera };
+  /** Histórico medido: teste demo e recomendação paper nunca recebem o mesmo rótulo. */
+  function linhasHistorico(historico) {
+    const percentual = (valor) => Number.isFinite(valor) ? `${(valor * 100).toFixed(1).replace(".", ",")}%` : "—";
+    const expectativa = (valor) => Number.isFinite(valor) ? `${valor >= 0 ? "+" : ""}${(valor * 100).toFixed(1).replace(".", ",")}%` : "—";
+    const resumo = historico && historico.resumo || {};
+    const rotulo = { testes_demo: "TESTES DEMO", recomendacoes_paper: "RECOMENDAÇÕES PAPER" };
+    const linhaResumo = (categoria) => {
+      const medida = resumo[categoria] || {};
+      const ganhos = Number(medida.ganhos) || 0, perdas = Number(medida.perdas) || 0;
+      return ganhos + perdas ? `${rotulo[categoria]} · ${ganhos}/${perdas} · ${percentual(ganhos / (ganhos + perdas))} · exp. ${expectativa(medida.expectativa)}` : `${rotulo[categoria]} · nenhuma`;
+    };
+    const grupos = Array.isArray(historico && historico.grupos) ? historico.grupos : [];
+    return [linhaResumo("testes_demo"), linhaResumo("recomendacoes_paper"), ...grupos.map((grupo) => {
+      const ganhos = Number(grupo.ganhos) || 0, perdas = Number(grupo.perdas) || 0;
+      const taxa = ganhos + perdas ? ganhos / (ganhos + perdas) : null;
+      const categoria = grupo.categoria === "recomendacoes_paper" ? "recomendação paper" : "teste demo";
+      return `${grupo.ativo || "?"} · ${grupo.hora_brasilia ?? "?"}h · ${categoria} · ${ganhos}/${perdas} · ${percentual(taxa)} · exp. ${expectativa(grupo.expectativa)} · equilíbrio ${percentual(grupo.ponto_equilibrio)}`;
+    })];
+  }
+
+  globalThis.MnemeLogica = { fase, escolher, contagem, payout, corretora, somLigado, chamadaTeste, chaveEstrutura, paresDoMenu, limites, escala, resumo, espera, linhasHistorico };
 })();

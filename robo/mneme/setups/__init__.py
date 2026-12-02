@@ -7,6 +7,7 @@ A decisão usa só a vela fechada e o passado; nada olha o futuro.
 from __future__ import annotations
 
 from collections.abc import Callable
+from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
@@ -117,6 +118,36 @@ def bollinger_rsi(v: pd.DataFrame) -> pd.Series:
     return volta_de_baixo.astype(int) - volta_de_cima.astype(int)
 
 
+def sobreposicao_londres_nova_york(momentos: pd.DatetimeIndex) -> pd.Series:
+    """Janela em que Londres e Nova Iorque estão abertas, convertida por fuso e não por UTC fixo."""
+    indice = pd.DatetimeIndex(momentos)
+    if indice.tz is None:
+        raise ValueError("Os momentos precisam ter fuso horário.")
+    londres = indice.tz_convert(ZoneInfo("Europe/London"))
+    nova_york = indice.tz_convert(ZoneInfo("America/New_York"))
+    aberta_londres = (londres.hour >= 8) & (londres.hour < 16)
+    aberta_nova_york = (nova_york.hour >= 8) & (nova_york.hour < 17)
+    return pd.Series(aberta_londres & aberta_nova_york, index=indice)
+
+
+def ema_9_21_vwap_sobreposicao_londres_nova_york(v: pd.DataFrame) -> pd.Series:
+    """Candidata Forex: cruzamento EMA/VWAP apenas na sobreposição Londres–Nova Iorque."""
+    return ema_9_21_vwap(v).where(sobreposicao_londres_nova_york(v.index), 0)
+
+
+def bollinger_rsi_regime_lateral_h1(v: pd.DataFrame, inclinacao_max: float = 0.002, barras: int = 3) -> pd.Series:
+    """Candidata: reversão de Bollinger/RSI só quando a EMA H1 estava lateral ao fechar.
+
+    Os limiares são a especificação inicial do experimento, não configuração operacional.
+    """
+    h1 = _velas_fechadas(v, "60min")
+    media = ema(h1["fechamento"], 20)
+    lateral = media.pct_change(barras).abs().le(inclinacao_max)
+    lateral.index = lateral.index + pd.Timedelta(minutes=59)
+    conhecido = lateral.reindex(v.index, method="ffill").fillna(False)
+    return bollinger_rsi(v).where(conhecido, 0)
+
+
 def ema_9_21_vwap(v: pd.DataFrame) -> pd.Series:
     """EMA 9 cruza a EMA 21 para cima com preço acima da VWAP = sobe; o espelho = desce."""
     rapida, lenta = ema(v["fechamento"], 9), ema(v["fechamento"], 21)
@@ -216,7 +247,9 @@ SETUPS: dict[str, Callable[[pd.DataFrame], pd.Series]] = {
     "Rejeição em S/R a favor da EMA 10": sr_rejeicao_tendencia,
     "RSI 4 saindo de 80/20": rsi4_80_20,
     "Bollinger + RSI (volta para a banda)": bollinger_rsi,
+    "Bollinger + RSI em regime lateral H1": bollinger_rsi_regime_lateral_h1,
     "Cruzamento EMA 9/21 + VWAP": ema_9_21_vwap,
+    "EMA 9/21 + VWAP na sobreposição Londres-Nova Iorque": ema_9_21_vwap_sobreposicao_londres_nova_york,
     "Engolfo (sozinho)": so_engolfo,
     "Martelo / estrela cadente (sozinho)": so_pin_bar,
     "Três velas da mesma cor (continua)": tres_velas,

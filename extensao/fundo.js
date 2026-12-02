@@ -61,6 +61,11 @@ chrome.runtime.onMessage.addListener((pedido, _remetente, responder) => {
         const r = await requisicao(site, "/api/pares", { headers: { "x-mneme-chave": chave }, cache: "no-store" });
         return responder(r.ok ? await r.json() : { erro: `MNEME respondeu ${r.status}` });
       }
+      if (pedido.tipo === "historico") {
+        const paridade = ativo ? `?ativo=${encodeURIComponent(ativo)}` : "";
+        const r = await requisicao(site, `/api/historico${paridade}`, { headers: { "x-mneme-chave": chave }, cache: "no-store" });
+        return responder(r.ok ? await r.json() : { erro: `MNEME respondeu ${r.status}` });
+      }
       if (pedido.tipo === "leitura") {
         const paridade = ativo ? `?ativo=${encodeURIComponent(ativo)}` : "";
         const r = await requisicao(site, `/api/leitura${paridade}`, { headers: { "x-mneme-chave": chave }, cache: "no-store" });

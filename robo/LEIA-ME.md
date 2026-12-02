@@ -61,6 +61,12 @@ No macOS, o LightGBM usa a libomp que vem com o scikit-learn (`mneme/openmp.py`)
 
 O resultado de cada setup fica em `conhecimento/setups.md`. Na medição de 05/11/2026, com correção por múltiplos testes, nenhum setup passou do empate de 54,05%; os de reversão têm vantagem real sobre 50%.
 
+Os candidatos pesquisados (sessão Londres–Nova Iorque, reversão por regime, fluxo/livro e funding/open interest) são pré-registrados antes de qualquer resultado. Para acrescentá-los ao registro local do laboratório, sem ativar operação, rode:
+
+```bash
+uv run python -m mneme.laboratorio.experimentos_mercado
+```
+
 ### Teste ao vivo
 
 Desde 31/10/2026, a cada ciclo o robô procura o sinal de Bollinger + RSI nas velas recém-fechadas de BTC, ETH e SOL, grava em `sinais_ao_vivo` e confere o resultado 15 minutos depois (`mneme/ao_vivo.py`). Nada vai para o Telegram. Placar:

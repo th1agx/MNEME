@@ -179,3 +179,21 @@ def test_multi_tempo_mede_cada_etapa_e_filtra_cada_vez_mais():
 
 def test_livro_com_poucos_dados_nao_gera_conclusao():
     assert desequilibrio_do_livro(pd.DataFrame(), _velas(100)) == {"minutos": 0}
+
+
+def test_custos_do_estudo_usam_apenas_dados_antes_da_area_selada(tmp_path, monkeypatch):
+    from mneme.laboratorio import estudo_horizontes as estudo
+
+    chamadas = []
+
+    class EventosFalsos:
+        def __init__(self, *_):
+            pass
+
+        def ler(self, tipo, par, **kwargs):
+            chamadas.append((tipo, par, kwargs))
+            return pd.DataFrame()
+
+    monkeypatch.setattr(estudo, "ArmazemEventos", EventosFalsos)
+    estudo.fase_custos("raiz-falsa", tmp_path)
+    assert chamadas and all(kwargs.get("fim") == estudo.SELADO_DESDE for _, _, kwargs in chamadas)

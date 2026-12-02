@@ -27,8 +27,18 @@
       "kind": "setup"
     },
     {
+      "id": "Bollinger + RSI em regime lateral H1",
+      "name": "Bollinger + RSI em regime lateral H1",
+      "kind": "setup"
+    },
+    {
       "id": "Cruzamento EMA 9/21 + VWAP",
       "name": "Cruzamento EMA 9/21 + VWAP",
+      "kind": "setup"
+    },
+    {
+      "id": "EMA 9/21 + VWAP na sobreposição Londres-Nova Iorque",
+      "name": "EMA 9/21 + VWAP na sobreposição Londres-Nova Iorque",
       "kind": "setup"
     },
     {
@@ -49,6 +59,16 @@
     {
       "id": "Reversão após movimento forte de 1 h",
       "name": "Reversão após movimento forte de 1 h",
+      "kind": "setup"
+    },
+    {
+      "id": "Fluxo H1 + pullback M15",
+      "name": "Fluxo H1 + pullback M15",
+      "kind": "setup"
+    },
+    {
+      "id": "Rompimento H1 + reteste M15",
+      "name": "Rompimento H1 + reteste M15",
       "kind": "setup"
     },
     {

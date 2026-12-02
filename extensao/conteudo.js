@@ -36,9 +36,11 @@
       .teste .rotulo{font-size:11px;color:#f6c85f;text-align:center;font-weight:800}
       .teste .direcao{font-size:18px;font-weight:800;text-align:center;margin-top:6px}
       .teste .acoes button{background:#7a5c19}
+      .historico{max-height:300px;overflow:auto;margin-top:8px;border-top:1px solid #303744;padding-top:6px}
+      .historico .msg{text-align:left;padding:3px 0}
       .min .corpo{display:none}
     </style>
-    <div class="card"><div class="topo"><span>MNEME · sinais</span><span><button class="pares" title="escolher paridade">Todas ▾</button><button class="som" title="desativar som" aria-pressed="true">🔔</button><button class="graf" title="leitura no gráfico">📈</button><button class="min" title="minimizar">–</button></span></div><div class="seletor" hidden></div><div class="corpo"></div></div>`;
+    <div class="card"><div class="topo"><span>MNEME · sinais</span><span><button class="pares" title="escolher paridade">Todas ▾</button><button class="hist" title="histórico do cenário">▦</button><button class="som" title="desativar som" aria-pressed="true">🔔</button><button class="graf" title="leitura no gráfico">📈</button><button class="min" title="minimizar">–</button></span></div><div class="seletor" hidden></div><div class="corpo"></div></div>`;
   const card = raiz.querySelector(".card"), corpo = raiz.querySelector(".corpo");
   raiz.querySelector(".topo .min").onclick = () => card.classList.toggle("min");
   raiz.querySelector(".topo .graf").onclick = () => {
@@ -81,6 +83,7 @@
         mostrarPares();
         window.dispatchEvent(new Event("mneme:ativo"));
         buscar();
+        if (historicoAberto) buscarHistorico();
       };
     });
   }
@@ -91,6 +94,13 @@
     });
   };
   enviar({ tipo: "configuracao" }, (r) => { ativoSelecionado = r && r.ativo ? r.ativo : ""; mostrarPares(); });
+
+  let historicoAberto = false, historico = null, erroHistorico = "";
+  raiz.querySelector(".topo .hist").onclick = () => {
+    historicoAberto = !historicoAberto;
+    if (historicoAberto) buscarHistorico();
+    desenhar();
+  };
 
   // Arrastar pelo topo.
   let arrasto = null;
@@ -122,14 +132,24 @@
     } catch (e) { /* sem som, segue */ }
   }
 
-  let sinais = [], testes = [], estudos = [], estudosMonitorados = [], ultimo = null, dia = null, erro = "", desvio = 0, ultimoAvisado = "", ultimaFase = "", ultimaFaseTeste = "", respondidos = new Set();
+  let sinais = [], testes = [], estudos = [], estudosMonitorados = [], ultimo = null, dia = null, bloqueios = [], erro = "", desvio = 0, ultimoAvisado = "", ultimaFase = "", ultimaFaseTeste = "", respondidos = new Set();
 
   function buscar() {
     enviar({ tipo: "sinais" }, (r) => {
       if (chrome.runtime.lastError || !r) { erro = "extensão sem resposta"; return; }
       if (r.erro) { erro = r.erro; return; }
-      erro = ""; sinais = r.sinais || []; testes = r.testes || []; estudos = r.estudos || []; estudosMonitorados = r.estudos_monitorados || []; ultimo = r.ultimo || null; dia = r.dia || null;
+      erro = ""; sinais = r.sinais || []; testes = r.testes || []; estudos = r.estudos || []; estudosMonitorados = r.estudos_monitorados || []; ultimo = r.ultimo || null; dia = r.dia || null; bloqueios = r.bloqueios || [];
       if (r.agora) desvio = Date.parse(r.agora) - Date.now(); // usa o relógio do servidor
+    });
+  }
+
+  function buscarHistorico() {
+    enviar({ tipo: "historico" }, (r) => {
+      if (chrome.runtime.lastError || !r) { erroHistorico = "extensão sem resposta"; return; }
+      if (r.erro) { erroHistorico = r.erro; return; }
+      erroHistorico = "";
+      historico = r;
+      desenhar();
     });
   }
 
@@ -182,6 +202,11 @@
 
   function desenhar() {
     const agora = Date.now() + desvio;
+    if (historicoAberto) {
+      const linhas = historico ? L.linhasHistorico(historico) : [];
+      corpo.innerHTML = `<div class="grande neutro">histórico</div><div class="msg">${esc(erroHistorico || "taxa: ganhos ÷ (ganhos + perdas); empates ficam fora")}</div><div class="historico">${linhas.map((linha) => `<div class="msg">${esc(linha)}</div>`).join("")}</div>`;
+      return;
+    }
     const atual = L.escolher(sinais, agora);
     const testeAtual = L.escolher(testes, agora);
     const estudoAtual = L.escolher(estudos, agora);
@@ -193,7 +218,7 @@
       return;
     }
     if (!atual) {
-      const extra = erro ? [] : L.espera(ultimo, dia, agora);
+      const extra = erro ? [] : L.espera(ultimo, dia, agora, bloqueios);
       corpo.innerHTML = `<div class="grande neutro">aguardando</div><div class="msg">${esc(erro || "sem recomendação aprovada agora")}</div>` +
         extra.map((x) => `<div class="msg" style="color:#cfd6e0;margin-top:6px">${esc(x)}</div>`).join("");
       corpo.innerHTML += blocoTeste(testeAtual, agora) + painelEstudo(estudoAtual, estudosMonitorados, agora);

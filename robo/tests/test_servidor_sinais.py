@@ -16,13 +16,13 @@ CHAVE = "k" * 32
 AGORA = pd.Timestamp("2026-11-16T14:03:00Z")
 
 
-def registrar(d: Diario, estrategia: str, vela: pd.Timestamp, acao: str = "CALL", tipo: str = "operada") -> str:
+def registrar(d: Diario, estrategia: str, vela: pd.Timestamp, acao: str = "CALL", tipo: str = "operada", payout: float = 0.85, motivos_recusa: tuple[str, ...] = (), tamanho: float = 1.0) -> str:
     chave = f"{estrategia}|{vela.isoformat()}"
     d.registrar(chave=chave, estrategia=estrategia, mercado="cripto", ativo=estrategia.split("|")[0], modalidade="expiracao_fixa", vela=vela,
                 decidido_em=vela + pd.Timedelta(minutes=5, seconds=5), latencia_s=5.0, direcao=1 if acao == "CALL" else -1, forca=0.1,
-                expectativa=0.02, evidencia={}, motivo="", motivos_recusa=(), contexto=(),
-                sinal={"acao": acao, "entrada_em": (vela + pd.Timedelta(minutes=6)).isoformat(), "expiracao_min": 5, "preco_referencia": 3100.0},
-                tipo=tipo, tamanho=1.0)
+                expectativa=0.02, evidencia={}, motivo="", motivos_recusa=motivos_recusa, contexto=(),
+                sinal={"acao": acao, "entrada_em": (vela + pd.Timedelta(minutes=6)).isoformat(), "expiracao_min": 5, "preco_referencia": 3100.0, "payout": payout},
+                tipo=tipo, tamanho=tamanho)
     return chave
 
 
@@ -138,6 +138,39 @@ def test_publica_estudo_h1_m15_em_area_separada_do_hud(ambiente, monkeypatch):
                               "decidido_em": "2026-11-16T14:00:00+00:00", "resultado": None,
                               "aviso": "Estudo em validação — não operar."}]
     assert r["estudos_monitorados"] == [{"nome": "Fluxo H1 + pullback M15", "ativo": "EURUSD", "tempo_grafico": "15m"}]
+
+
+def test_explica_os_bloqueios_recentes_sem_chamar_teste_de_recomendacao(ambiente):
+    d, _, base, _ = ambiente
+    estrategia = "ETHUSDT|expiracao_fixa|5m|5m"
+    registrar(d, estrategia, pd.Timestamp("2026-11-16T13:55:00Z"), tipo="sombra", motivos_recusa=("expectativa não positiva nesta modalidade",))
+    registrar(d, estrategia, pd.Timestamp("2026-11-16T13:56:00Z"), tipo="sombra", motivos_recusa=("expectativa não positiva nesta modalidade", "15m: sem confluência suficiente"))
+
+    _, r = pedir(f"{base}/api/sinais")
+
+    assert r["bloqueios"] == [{"motivo": "expectativa não positiva nesta modalidade", "ocorrencias": 2}, {"motivo": "15m: sem confluência suficiente", "ocorrencias": 1}]
+
+
+def test_historico_separa_categoria_e_mede_acerto_por_hora_de_brasilia(ambiente):
+    d, _, base, _ = ambiente
+    estrategia = "ETHUSDT|expiracao_fixa|5m|5m"
+    ganho = registrar(d, estrategia, pd.Timestamp("2026-11-15T13:00:00Z"), tipo="sombra", payout=0.85)
+    perda = registrar(d, estrategia, pd.Timestamp("2026-11-15T13:10:00Z"), tipo="sombra", payout=0.85)
+    empate = registrar(d, estrategia, pd.Timestamp("2026-11-15T13:20:00Z"), tipo="sombra", payout=0.85)
+    aprovado = registrar(d, estrategia, pd.Timestamp("2026-11-15T13:30:00Z"), tipo="operada", payout=0.90, tamanho=5.0)
+    fim = {"preco_entrada": 1.0, "preco_saida": 1.0, "encerrado_por": "expiracao"}
+    d.encerrar(ganho, {**fim, "resultado": "ganho", "pnl": 0.85}, AGORA)
+    d.encerrar(perda, {**fim, "resultado": "perda", "pnl": -1.0}, AGORA)
+    d.encerrar(empate, {**fim, "resultado": "empate", "pnl": 0.0}, AGORA)
+    d.encerrar(aprovado, {**fim, "resultado": "ganho", "pnl": 0.90}, AGORA)
+
+    status, r = pedir(f"{base}/api/historico")
+
+    assert status == 200
+    assert r["resumo"] == {"testes_demo": {"sinais": 3, "ganhos": 1, "perdas": 1, "empates": 1, "abertos": 0, "sem_preco": 0, "acerto": 0.5, "expectativa": -0.05},
+                            "recomendacoes_paper": {"sinais": 1, "ganhos": 1, "perdas": 0, "empates": 0, "abertos": 0, "sem_preco": 0, "acerto": 1.0, "expectativa": 0.9}}
+    assert r["grupos"] == [{"ativo": "ETHUSDT", "estrategia": estrategia, "hora_brasilia": 10, "categoria": "recomendacoes_paper", "sinais": 1, "ganhos": 1, "perdas": 0, "empates": 0, "abertos": 0, "sem_preco": 0, "acerto": 1.0, "expectativa": 0.9, "payout_medio": 0.9, "ponto_equilibrio": pytest.approx(1 / 1.9)},
+                           {"ativo": "ETHUSDT", "estrategia": estrategia, "hora_brasilia": 10, "categoria": "testes_demo", "sinais": 3, "ganhos": 1, "perdas": 1, "empates": 1, "abertos": 0, "sem_preco": 0, "acerto": 0.5, "expectativa": -0.05, "payout_medio": 0.85, "ponto_equilibrio": pytest.approx(1 / 1.85)}]
 
 
 def test_lista_as_paridades_configuradas_e_filtra_os_sinais_no_hud(ambiente):
