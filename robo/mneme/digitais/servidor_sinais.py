@@ -75,8 +75,53 @@ class Servidor:
         con.row_factory = sqlite3.Row
         return con
 
+    def _sinais_forex_sombra(self, ativo: str | None = None, limite: int = 10) -> list[dict]:
+        """Últimos sinais da carteira sombra atual, separados das recomendações oficiais."""
+        agora = self.relogio()
+        if agora.tzinfo is None:
+            agora = agora.replace(tzinfo=timezone.utc)
+        desde = (agora - timedelta(hours=24)).isoformat()
+        paridade = "".join(c for c in str(ativo or "").upper() if c.isalpha())
+        try:
+            con = self._diario()
+            try:
+                sql = """SELECT chave, ativo, timeframe, direcao, entrada_em, expira_em, situacao,
+                         resultado, pnl, encerrado_em FROM sinais_forex_sombra
+                         WHERE carteira = 'sombra_atual' AND entrada_em >= ?"""
+                parametros: list[object] = [desde]
+                if paridade:
+                    sql += " AND ativo = ?"
+                    parametros.append(paridade)
+                sql += " ORDER BY entrada_em DESC LIMIT ?"
+                parametros.append(max(1, min(int(limite), 50)))
+                linhas = con.execute(sql, parametros).fetchall()
+            finally:
+                con.close()
+        except sqlite3.OperationalError:
+            # O motor pode ainda não ter criado a tabela na primeira inicialização.
+            return []
+
+        saida = []
+        for linha in linhas:
+            entrada = pd.Timestamp(linha["entrada_em"])
+            expira = pd.Timestamp(linha["expira_em"])
+            saida.append({
+                "id": f"forex-sombra|{linha['chave']}",
+                "ativo": linha["ativo"],
+                "tempo_grafico": f"M{linha['timeframe']}",
+                "direcao": "COMPRA" if int(linha["direcao"]) > 0 else "VENDA",
+                "entrada_em": entrada.isoformat(),
+                "expira_em": expira.isoformat(),
+                "expiracao_min": max(1, int((expira - entrada).total_seconds() / 60)),
+                "situacao": linha["situacao"],
+                "resultado": linha["resultado"],
+                "pnl_simulado": linha["pnl"],
+                "encerrado_em": linha["encerrado_em"],
+            })
+        return saida
+
     def pares(self) -> dict:
-        """Paridades que o cenário atual permite consultar no HUD."""
+        """Paridades do cenário e dos registros Forex recentes exibidos no HUD."""
         estrategias = json.loads(self.cenario.read_text(encoding="utf-8")).get("estrategias", [])
         pares = []
         for estrategia in estrategias:
@@ -85,6 +130,18 @@ class Servidor:
                 par = {"ativo": partes[0], "tempo_grafico": tempo_grafico(estrategia)}
                 if par not in pares:
                     pares.append(par)
+        try:
+            con = self._diario()
+            try:
+                forex = con.execute("SELECT DISTINCT ativo FROM sinais_forex_sombra WHERE carteira = 'sombra_atual' ORDER BY ativo").fetchall()
+            finally:
+                con.close()
+            for linha in forex:
+                par = {"ativo": str(linha["ativo"]), "tempo_grafico": "5m"}
+                if par not in pares:
+                    pares.append(par)
+        except sqlite3.OperationalError:
+            pass
         return {"pares": pares}
 
     def _estudos(self, cenario: dict, ativo: str, agora: datetime) -> list[dict]:
@@ -156,8 +213,6 @@ class Servidor:
         paridade = "".join(c for c in str(ativo or "").upper() if c.isalpha())
         if paridade:
             estrategias = [e for e in estrategias if e.split("|")[0] == paridade]
-            if not estrategias:
-                raise ErroPedido(404, "paridade não configurada no cenário")
         saida, testes = [], []
         dia = {"aprovadas": {"sinais": 0, "ganhos": 0, "perdas": 0, "abertos": 0},
                "testes": {"sinais": 0, "ganhos": 0, "perdas": 0, "abertos": 0}}
@@ -198,7 +253,8 @@ class Servidor:
                     saida.append(item)
         return {"agora": agora.isoformat(), "sinais": saida, "testes": testes, "dia": dia, "ultimo": ultimo,
                 "bloqueios": [{"motivo": motivo, "ocorrencias": ocorrencias} for motivo, ocorrencias in sorted(bloqueios.items(), key=lambda item: (-item[1], item[0]))[:3]],
-                "estudos": self._estudos(cenario, paridade, agora), "estudos_monitorados": self._estudos_monitorados(cenario, paridade)}
+                "estudos": self._estudos(cenario, paridade, agora), "estudos_monitorados": self._estudos_monitorados(cenario, paridade),
+                "forex_sombra": self._sinais_forex_sombra(paridade)}
 
     def historico(self, ativo: str | None = None) -> dict:
         """Mede o diário completo do cenário sem promover hipótese a recomendação.
@@ -211,8 +267,6 @@ class Servidor:
         paridade = "".join(c for c in str(ativo or "").upper() if c.isalpha())
         if paridade:
             estrategias = [e for e in estrategias if e.split("|")[0] == paridade]
-            if not estrategias:
-                raise ErroPedido(404, "paridade não configurada no cenário")
         grupos: dict[tuple[str, str, int, str], list[sqlite3.Row]] = {}
         if estrategias:
             con = self._diario()

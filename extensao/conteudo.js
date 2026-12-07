@@ -36,6 +36,11 @@
       .teste .rotulo{font-size:11px;color:#f6c85f;text-align:center;font-weight:800}
       .teste .direcao{font-size:18px;font-weight:800;text-align:center;margin-top:6px}
       .teste .acoes button{background:#7a5c19}
+      .forex-sombra{margin-top:12px;padding-top:10px;border-top:1px solid #315b51;max-height:220px;overflow:auto}
+      .forex-sombra .rotulo{font-size:11px;color:#70d5ae;text-align:center;font-weight:800;margin-bottom:6px}
+      .forex-item{padding:6px 0;border-top:1px solid #303744}
+      .forex-item .compra{color:#34d399}.forex-item .venda{color:#fb7185}
+      .forex-item .msg{margin-top:3px}
       .historico{max-height:300px;overflow:auto;margin-top:8px;border-top:1px solid #303744;padding-top:6px}
       .historico .msg{text-align:left;padding:3px 0}
       .min .corpo{display:none}
@@ -132,13 +137,13 @@
     } catch (e) { /* sem som, segue */ }
   }
 
-  let sinais = [], testes = [], estudos = [], estudosMonitorados = [], ultimo = null, dia = null, bloqueios = [], erro = "", desvio = 0, ultimoAvisado = "", ultimaFase = "", ultimaFaseTeste = "", respondidos = new Set();
+  let sinais = [], testes = [], estudos = [], estudosMonitorados = [], forexSombra = [], ultimo = null, dia = null, bloqueios = [], erro = "", desvio = 0, ultimoAvisado = "", ultimaFase = "", ultimaFaseTeste = "", respondidos = new Set();
 
   function buscar() {
     enviar({ tipo: "sinais" }, (r) => {
       if (chrome.runtime.lastError || !r) { erro = "extensão sem resposta"; return; }
       if (r.erro) { erro = r.erro; return; }
-      erro = ""; sinais = r.sinais || []; testes = r.testes || []; estudos = r.estudos || []; estudosMonitorados = r.estudos_monitorados || []; ultimo = r.ultimo || null; dia = r.dia || null; bloqueios = r.bloqueios || [];
+      erro = ""; sinais = r.sinais || []; testes = r.testes || []; estudos = r.estudos || []; estudosMonitorados = r.estudos_monitorados || []; forexSombra = r.forex_sombra || []; ultimo = r.ultimo || null; dia = r.dia || null; bloqueios = r.bloqueios || [];
       if (r.agora) desvio = Date.parse(r.agora) - Date.now(); // usa o relógio do servidor
     });
   }
@@ -200,18 +205,44 @@
     return `<div class="teste"><div class="rotulo">ESTUDOS H1/M15 · MONITORANDO</div><div class="msg">${nomes}<br>Sem confluência ativa agora. Estudo em validação — não operar.</div></div>`;
   }
 
+  function horaBrt(valor) {
+    if (!valor) return "—";
+    const data = new Date(valor);
+    return Number.isNaN(data.getTime()) ? "—" : new Intl.DateTimeFormat("pt-BR", {
+      timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit"
+    }).format(data);
+  }
+
+  function painelForexSombra(itens) {
+    if (!itens || !itens.length) return "";
+    const linhas = itens.slice(0, 5).map((sinal) => {
+      const aberta = sinal.situacao === "aberta";
+      const resultado = String(sinal.resultado || "").toLowerCase();
+      const estado = aberta ? "ABERTA · SIMULADO"
+        : sinal.situacao === "sem_preco" ? "SEM PREÇO · SIMULADO"
+          : resultado ? `${resultado.toUpperCase()} · SIMULADO` : "APURADA · SIMULADO";
+      const pnl = sinal.pnl_simulado !== null && sinal.pnl_simulado !== undefined && Number.isFinite(Number(sinal.pnl_simulado))
+        ? `P&L ${Number(sinal.pnl_simulado).toLocaleString("pt-BR", { signDisplay: "always", minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "";
+      const fechamento = sinal.encerrado_em ? horaBrt(sinal.encerrado_em) : (aberta ? "em andamento" : horaBrt(sinal.expira_em));
+      const lado = sinal.direcao === "COMPRA" ? "compra" : "venda";
+      return `<div class="forex-item"><div class="linha"><strong>${esc(sinal.ativo)} · ${esc(sinal.tempo_grafico)}</strong><strong class="${lado}">${esc(sinal.direcao)}</strong></div>
+        <div class="linha"><span>${horaBrt(sinal.entrada_em)} → ${fechamento}</span><span>${esc(estado)}</span></div>${pnl ? `<div class="msg">${esc(pnl)}</div>` : ""}</div>`;
+    }).join("");
+    return `<div class="forex-sombra"><div class="rotulo">FOREX · SINAIS DO MOTOR EM SIMULAÇÃO</div>${linhas}</div>`;
+  }
+
   function desenhar() {
     const agora = Date.now() + desvio;
     if (historicoAberto) {
       const linhas = historico ? L.linhasHistorico(historico) : [];
-      corpo.innerHTML = `<div class="grande neutro">histórico</div><div class="msg">${esc(erroHistorico || "taxa: ganhos ÷ (ganhos + perdas); empates ficam fora")}</div><div class="historico">${linhas.map((linha) => `<div class="msg">${esc(linha)}</div>`).join("")}</div>`;
+      corpo.innerHTML = `<div class="grande neutro">histórico</div><div class="msg">${esc(erroHistorico || "taxa: ganhos ÷ (ganhos + perdas); empates ficam fora")}</div><div class="historico">${linhas.map((linha) => `<div class="msg">${esc(linha)}</div>`).join("")}</div>${painelForexSombra(forexSombra)}`;
       return;
     }
     const atual = L.escolher(sinais, agora);
     const testeAtual = L.escolher(testes, agora);
     const estudoAtual = L.escolher(estudos, agora);
     if (!atual && testeAtual) {
-      corpo.innerHTML = blocoTeste(testeAtual, agora, true) + painelEstudo(estudoAtual, estudosMonitorados, agora);
+      corpo.innerHTML = blocoTeste(testeAtual, agora, true) + painelEstudo(estudoAtual, estudosMonitorados, agora) + painelForexSombra(forexSombra);
       const validar = raiz.querySelector(".validar"), ignorar = raiz.querySelector(".ignorar");
       if (validar) validar.onclick = () => registrar(testeAtual.sinal, true, ".acoes-teste input");
       if (ignorar) ignorar.onclick = () => registrar(testeAtual.sinal, false, ".acoes-teste input");
@@ -221,7 +252,7 @@
       const extra = erro ? [] : L.espera(ultimo, dia, agora, bloqueios);
       corpo.innerHTML = `<div class="grande neutro">aguardando</div><div class="msg">${esc(erro || "sem recomendação aprovada agora")}</div>` +
         extra.map((x) => `<div class="msg" style="color:#cfd6e0;margin-top:6px">${esc(x)}</div>`).join("");
-      corpo.innerHTML += blocoTeste(testeAtual, agora) + painelEstudo(estudoAtual, estudosMonitorados, agora);
+      corpo.innerHTML += blocoTeste(testeAtual, agora) + painelEstudo(estudoAtual, estudosMonitorados, agora) + painelForexSombra(forexSombra);
       const validar = raiz.querySelector(".validar"), ignorar = raiz.querySelector(".ignorar");
       if (validar && testeAtual) validar.onclick = () => registrar(testeAtual.sinal, true, ".acoes-teste input");
       if (ignorar && testeAtual) ignorar.onclick = () => registrar(testeAtual.sinal, false, ".acoes-teste input");
@@ -249,7 +280,7 @@
       ? `<div class="acoes"><input placeholder="payout %" inputmode="decimal"><button class="sim">entrei</button><button class="nao">não</button></div>` : "";
     corpo.innerHTML = `<div class="linha"><span>${esc(sinal.ativo)} · ${esc(sinal.tempo_grafico || "?")}</span><span>${titulo}</span></div>${meio}
         <div class="linha"><span>expiração ${esc(sinal.expiracao_min)} min</span><span>entrada ${new Date(sinal.entrada_em).toLocaleTimeString().slice(0, 5)}</span></div>
-        ${tempo}${pedir}${observacao ? '<div class="msg">Estudo ativo — não operar.</div>' : experimental ? '<div class="msg">Sugestão para operação manual — valide antes de entrar.</div>' : ""}<div class="msg">${esc(sinal.cenario)}</div>${painelEstudo(estudoAtual, estudosMonitorados, agora)}`;
+        ${tempo}${pedir}${observacao ? '<div class="msg">Estudo ativo — não operar.</div>' : experimental ? '<div class="msg">Sugestão para operação manual — valide antes de entrar.</div>' : ""}<div class="msg">${esc(sinal.cenario)}</div>${painelEstudo(estudoAtual, estudosMonitorados, agora)}${painelForexSombra(forexSombra)}`;
     const sim = raiz.querySelector(".sim"), nao = raiz.querySelector(".nao");
     if (sim) sim.onclick = () => registrar(sinal, true);
     if (nao) nao.onclick = () => registrar(sinal, false);
