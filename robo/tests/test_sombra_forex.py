@@ -82,6 +82,20 @@ def test_duas_carteiras_registram_sinal_e_limite_de_exposicao(tmp_path):
     assert bloqueada["exposicao_usd"] == 1
 
 
+def test_exportar_csv_cria_cabecalho_sem_operacoes(tmp_path):
+    diario = Diario(tmp_path / "diario.db")
+    sombra = CarteirasSombraForex(diario, object())
+
+    caminho = sombra.exportar_csv(tmp_path / "forex.csv")
+
+    with caminho.open(encoding="utf-8", newline="") as f:
+        cabecalho = next(csv.reader(f, delimiter=";"))
+    assert cabecalho[:13] == ["Entrada BRT", "Fechamento BRT", "Paridade", "Timeframe", "Modalidade", "Carteira",
+                              "Direção", "Resultado", "P&L simulado", "Preço entrada", "Preço saída", "Motivo saída",
+                              "Expiração/limite (min)"]
+    assert cabecalho[-2:] == ["Filtro", "Motivo do bloqueio"]
+
+
 def test_relatorio_lê_csv_brasileiro_e_ignora_bloqueadas_no_placar(tmp_path):
     caminho = tmp_path / "historico.csv"
     cabecalho = ["Entrada BRT", "Fechamento BRT", "Paridade", "Timeframe", "Modalidade", "Carteira",

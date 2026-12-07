@@ -53,6 +53,8 @@ class Motor:
         self.sombras_forex = (CarteirasSombraForex(diario, ArmazemVelas(raiz, configuracao.sombra_forex.timeframe_min),
                                                     configuracao.sombra_forex.limite_exposicao_usd)
                               if configuracao and registrar_sombra_forex else None)
+        if self.sombras_forex:
+            self.sombras_forex.exportar_csv(self.raiz.parent / "operacao" / "historico_forex_sombra.csv")
 
     def ciclo(self) -> dict:
         agora = pd.Timestamp(self.relogio())
