@@ -91,6 +91,17 @@ class TestFimathe(unittest.TestCase):
         self.assertFalse(completo["pending_signal"])
         self.assertEqual(simular(dados[:4], REGRA)["metrics"]["accuracy_pct"], None)
 
+    def test_abertura_londres_forma_canal_com_quatro_velas_e_ignora_premercado(self):
+        from zoneinfo import ZoneInfo
+        regra = replace(REGRA, timeframe_minutes=5)
+        inicio = datetime(2026, 11, 24, 7, 40, tzinfo=timezone.utc)
+        precos = [(100, 101, 99, 100)] * 4 + [(100, 104, 99.5, 104)]
+        precos += [(100, 101, 99, 100)] * 4 + [(100, 104, 99.5, 104), (104, 105, 103, 104), (104, 120, 103, 113)]
+        dados = [VelaFimathe(inicio + timedelta(minutes=5 * i), *p) for i, p in enumerate(precos)]
+        result = simular(dados, regra, session_timezone=ZoneInfo("Europe/London"))
+        self.assertEqual(result["signals"], [{"time": "2026-11-24T08:25:00+00:00", "side": "buy"}])
+        self.assertEqual(len(result["trades"]), 1)
+
     def test_csv_fuso_explicito_mt5_e_iso(self):
         r = replace(REGRA, csv_utc_offset_minutes=-180)
         texto = "<DATE>\t<TIME>\t<OPEN>\t<HIGH>\t<LOW>\t<CLOSE>\n" + "\n".join(f"2026.01.05\t00:{i*15:02}:00\t100\t101\t99\t100" for i in range(4)) + "\n2026.01.05\t01:00:00\t100\t104\t99\t104"

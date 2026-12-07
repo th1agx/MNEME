@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections import deque
 from dataclasses import asdict, dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, time, timedelta, timezone, tzinfo
 from math import floor, isfinite
 
 BRASILIA = timezone(timedelta(hours=-3))
@@ -85,7 +85,8 @@ class VelaFimathe:
     close: float
 
 
-def simular(velas: list[VelaFimathe], regra: RegraFimathe | None) -> dict:
+def simular(velas: list[VelaFimathe], regra: RegraFimathe | None, session_timezone: tzinfo | None = None,
+            session_start: time = time(8, 0)) -> dict:
     """Replay sequencial. Stop primeiro se stop e alvo tocam na mesma vela."""
     if regra is None:
         return {"status": "observacao", "motivo": "Complete a regra em Configurações → Fimathe.", "trades": []}
@@ -96,6 +97,7 @@ def simular(velas: list[VelaFimathe], regra: RegraFimathe | None) -> dict:
     anteriores = deque(maxlen=r.channel_candles)
     trades, curva, decisoes, sinais = [], [], [], []
     dia, abertura_dia, travado = None, caixa, False
+    sessao = None
     total_decisoes = 0
 
     def registrar(vela, motivo):
@@ -122,6 +124,14 @@ def simular(velas: list[VelaFimathe], regra: RegraFimathe | None) -> dict:
         novo_dia = v.time.astimezone(BRASILIA).date().isoformat()
         if dia != novo_dia:
             dia, abertura_dia, travado = novo_dia, marcar(v.open), False
+        sessao_atual = None
+        if session_timezone is not None:
+            local = v.time.astimezone(session_timezone)
+            if local.weekday() < 5 and local.time().replace(tzinfo=None) >= session_start:
+                sessao_atual = local.date().isoformat()
+            if sessao_atual != sessao:
+                sessao, canal, pendente = sessao_atual, None, None
+                anteriores.clear()
 
         if pendente:
             side, stop, quando = pendente
@@ -171,6 +181,9 @@ def simular(velas: list[VelaFimathe], regra: RegraFimathe | None) -> dict:
         if retorno_dia >= r.daily_profit_target_pct or retorno_dia <= -r.daily_loss_limit_pct or patrimonio <= 0:
             travado = True  # Continua conferindo as saídas; a trava só libera no dia seguinte.
         curva.append({"time": (v.time + delta).isoformat(), "equity": patrimonio, "day": dia, "entries_blocked": travado})
+
+        if session_timezone is not None and sessao_atual is None:
+            continue  # Aguarda a abertura da sessão e não usa candles anteriores para montar o canal.
 
         anteriores.append(v)
         if canal is None or encerrou or canal[0] <= canal[1]:

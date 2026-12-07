@@ -1,0 +1,120 @@
+//@version=6
+strategy("MNEME · Fimathe XAUUSD M5 · simulado", overlay=true, pyramiding=0,
+     initial_capital=1, default_qty_type=strategy.fixed, default_qty_value=1,
+     process_orders_on_close=false, calc_on_order_fills=false)
+
+// Hipótese experimental, alinhada à interpretação Fimathe do laboratório Python.
+// Sinais somente em candle fechado; o emulador preenche a mercado no próximo tick.
+string GROUP_RULE = "Fimathe · parâmetros da configuração"
+string GROUP_TEST = "Teste no TradingView"
+string TZ = "Europe/London"
+string DAY_TZ = "America/Sao_Paulo"
+
+string marcacao = input.string("Não configurado", "Marcação do canal", options=["Não configurado", "Pavios", "Corpos"], group=GROUP_RULE)
+int velasCanal = input.int(0, "Velas M5 para formar o canal", minval=0, maxval=100, group=GROUP_RULE)
+float tamanhoContrato = input.float(0, "Unidades por lote (contrato)", minval=0, step=1, group=GROUP_RULE)
+float riscoPct = input.float(0, "Risco máximo por operação (%)", minval=0, maxval=10, step=0.01, group=GROUP_RULE)
+float alvoR = input.float(0, "Alvo em R", minval=0, maxval=20, step=0.1, group=GROUP_RULE)
+float exposicaoPct = input.float(0, "Exposição máxima (% do patrimônio)", minval=0, maxval=100, step=0.1, group=GROUP_RULE)
+float loteMin = input.float(0, "Lote mínimo", minval=0, step=0.01, group=GROUP_RULE)
+float loteMax = input.float(0, "Lote máximo", minval=0, step=0.01, group=GROUP_RULE)
+float passoLote = input.float(0, "Passo do lote", minval=0, step=0.01, group=GROUP_RULE)
+float spreadInformativo = input.float(0, "Spread (referência; não aplicado pelo emulador)", minval=0, step=0.001, group=GROUP_RULE)
+float slippageInformativo = input.float(0, "Slippage (referência; configure em Propriedades)", minval=0, step=0.001, group=GROUP_RULE)
+float comissaoInformativa = input.float(0, "Comissão por lote (referência)", minval=0, step=0.01, group=GROUP_RULE)
+float metaDiaPct = input.float(0, "Meta diária (%)", minval=0, maxval=100, step=0.1, group=GROUP_RULE)
+float perdaDiaPct = input.float(0, "Limite de perda diária (%)", minval=0, maxval=100, step=0.1, group=GROUP_RULE)
+bool custosConfigurados = input.bool(false, "Configurei capital, comissão e slippage em Propriedades", group=GROUP_TEST)
+bool habilitar = input.bool(false, "Habilitar simulação", group=GROUP_TEST)
+
+bool ativoCorreto = syminfo.tickerid == "OANDA:XAUUSD"
+bool periodoCorreto = timeframe.isminutes and timeframe.multiplier == 5
+if not ativoCorreto or not periodoCorreto
+    runtime.error("Use OANDA:XAUUSD no período de 5 minutos.")
+
+bool regraCompleta = marcacao != "Não configurado" and velasCanal > 0 and tamanhoContrato > 0 and
+     riscoPct > 0 and alvoR > 0 and exposicaoPct > 0 and loteMin > 0 and loteMax >= loteMin and
+     passoLote > 0 and metaDiaPct > 0 and perdaDiaPct > 0
+bool parametrosValidos = regraCompleta
+bool podeSimular = habilitar and custosConfigurados and parametrosValidos
+
+bool sessao = not na(time(timeframe.period, "0800-1700:23456", TZ))
+bool inicioSessao = sessao and not sessao[1]
+bool novoDia = dayofmonth(time, DAY_TZ) != dayofmonth(time[1], DAY_TZ) or month(time, DAY_TZ) != month(time[1], DAY_TZ) or year(time, DAY_TZ) != year(time[1], DAY_TZ)
+var int velasContadas = 0
+var float topoCanal = na
+var float fundoCanal = na
+var bool canalPronto = false
+var float patrimonioAberturaDia = na
+var bool travadoDia = false
+var int tradesEncerradosAntes = 0
+
+if inicioSessao
+    velasContadas := 0
+    topoCanal := na
+    fundoCanal := na
+    canalPronto := false
+if novoDia or na(patrimonioAberturaDia)
+    patrimonioAberturaDia := strategy.equity
+    travadoDia := false
+
+// Depois de cada saída, a regra local do laboratório remonta o canal antes de
+// procurar outro rompimento. Aqui a coleta começa na vela seguinte à saída.
+if strategy.closedtrades > tradesEncerradosAntes
+    tradesEncerradosAntes := strategy.closedtrades
+    velasContadas := 0
+    topoCanal := na
+    fundoCanal := na
+    canalPronto := false
+
+float retornoDia = patrimonioAberturaDia > 0 ? (strategy.equity / patrimonioAberturaDia - 1) * 100 : 0
+if retornoDia >= metaDiaPct or retornoDia <= -perdaDiaPct
+    travadoDia := true
+
+if sessao and not canalPronto and barstate.isconfirmed
+    float h = marcacao == "Corpos" ? math.max(open, close) : high
+    float l = marcacao == "Corpos" ? math.min(open, close) : low
+    topoCanal := na(topoCanal) ? h : math.max(topoCanal, h)
+    fundoCanal := na(fundoCanal) ? l : math.min(fundoCanal, l)
+    velasContadas += 1
+    if velasContadas >= velasCanal
+        canalPronto := true
+
+float amplitude = topoCanal - fundoCanal
+bool compra = canalPronto and amplitude > 0 and close > topoCanal + amplitude and close[1] <= topoCanal + amplitude
+bool venda = canalPronto and amplitude > 0 and close < fundoCanal - amplitude and close[1] >= fundoCanal - amplitude
+float riscoCompra = close - fundoCanal
+float riscoVenda = topoCanal - close
+
+bool horarioValido = sessao and canalPronto
+bool entradaLivre = podeSimular and horarioValido and not travadoDia and strategy.position_size == 0 and barstate.isconfirmed
+float riscoPorLoteCompra = (riscoCompra + slippageInformativo) * tamanhoContrato + 2 * comissaoInformativa
+float riscoPorLoteVenda = (riscoVenda + slippageInformativo) * tamanhoContrato + 2 * comissaoInformativa
+float lotePorRiscoCompra = riscoPorLoteCompra > 0 ? strategy.equity * riscoPct / 100 / riscoPorLoteCompra : 0
+float lotePorRiscoVenda = riscoPorLoteVenda > 0 ? strategy.equity * riscoPct / 100 / riscoPorLoteVenda : 0
+float lotePorExposicao = close * tamanhoContrato > 0 ? strategy.equity * exposicaoPct / 100 / (close * tamanhoContrato) : 0
+float lotesCompra = passoLote > 0 ? math.floor(math.min(math.min(lotePorRiscoCompra, lotePorExposicao), loteMax) / passoLote) * passoLote : 0
+float lotesVenda = passoLote > 0 ? math.floor(math.min(math.min(lotePorRiscoVenda, lotePorExposicao), loteMax) / passoLote) * passoLote : 0
+if entradaLivre and compra and riscoCompra > syminfo.mintick and lotesCompra >= loteMin
+    float unidades = lotesCompra * tamanhoContrato
+    strategy.entry("Compra Fimathe", strategy.long, qty=unidades)
+    strategy.exit("Saída compra", "Compra Fimathe", stop=fundoCanal, limit=close + riscoCompra * alvoR)
+if entradaLivre and venda and riscoVenda > syminfo.mintick and lotesVenda >= loteMin
+    float unidades = lotesVenda * tamanhoContrato
+    strategy.entry("Venda Fimathe", strategy.short, qty=unidades)
+    strategy.exit("Saída venda", "Venda Fimathe", stop=topoCanal, limit=close - riscoVenda * alvoR)
+
+plot(topoCanal, "Topo do canal", color=color.new(color.teal, 0), style=plot.style_linebr)
+plot(fundoCanal, "Fundo do canal", color=color.new(color.orange, 0), style=plot.style_linebr)
+plotshape(entradaLivre and compra, title="Sinal de compra", text="C", style=shape.labelup, location=location.belowbar, color=color.new(color.green, 0), textcolor=color.white, size=size.tiny)
+plotshape(entradaLivre and venda, title="Sinal de venda", text="V", style=shape.labeldown, location=location.abovebar, color=color.new(color.red, 0), textcolor=color.white, size=size.tiny)
+
+var table status = table.new(position.top_right, 1, 1)
+if barstate.islast
+    string texto = not regraCompleta ? "OBSERVAÇÃO · preencha os parâmetros Fimathe" :
+         not custosConfigurados ? "PAUSADO · confira capital, comissão e slippage em Propriedades" :
+         not habilitar ? "PAUSADO · simulação desabilitada" :
+         not parametrosValidos ? "PAUSADO · revise lotes e limites de risco" :
+         travadoDia ? "LIMITE DIÁRIO ATINGIDO · novas entradas bloqueadas" : "SIMULAÇÃO ATIVA · sem envio de ordens reais"
+    color fundo = podeSimular and not travadoDia ? color.new(color.green, 15) : color.new(color.gray, 10)
+    table.cell(status, 0, 0, texto, text_color=color.white, bgcolor=fundo)

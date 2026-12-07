@@ -44,6 +44,25 @@
       .historico{max-height:300px;overflow:auto;margin-top:8px;border-top:1px solid #303744;padding-top:6px}
       .historico .msg{text-align:left;padding:3px 0}
       .min .corpo{display:none}
+      .min .seletor{display:none}
+      @media (max-width:1500px), (max-height:900px){
+        .card{width:min(230px,calc(100vw - 16px));max-height:76dvh;display:flex;flex-direction:column;border-radius:11px}
+        .topo{flex:none;gap:5px;padding:6px 8px;touch-action:none}
+        .topo>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .topo>span:last-child{display:flex;align-items:center;gap:2px;flex:none}
+        .topo button{padding:2px;font-size:13px;line-height:1}
+        .topo .pares{max-width:52px;font-size:10px}
+        .seletor{flex:none;padding:6px;gap:4px}
+        .seletor button{padding:4px;font-size:10px}
+        .corpo{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:8px}
+        .grande{font-size:24px;padding:7px;margin:5px 0}
+        .linha{font-size:11px}
+        .tempo{font-size:19px;margin-top:4px}
+        .msg{font-size:11px;margin-top:5px}
+        .teste,.forex-sombra{margin-top:8px;padding-top:7px}
+        .forex-sombra{max-height:145px}
+        .historico{max-height:180px}
+      }
     </style>
     <div class="card"><div class="topo"><span>MNEME · sinais</span><span><button class="pares" title="escolher paridade">Todas ▾</button><button class="hist" title="histórico do cenário">▦</button><button class="som" title="desativar som" aria-pressed="true">🔔</button><button class="graf" title="leitura no gráfico">📈</button><button class="min" title="minimizar">–</button></span></div><div class="seletor" hidden></div><div class="corpo"></div></div>`;
   const card = raiz.querySelector(".card"), corpo = raiz.querySelector(".corpo");

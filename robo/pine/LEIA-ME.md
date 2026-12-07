@@ -1,5 +1,7 @@
 # Experimentos BTCUSDT M15 no TradingView
 
+Para o experimento Fimathe em ouro, veja [Fimathe XAUUSD M5](FIMATHE-XAUUSD-M5.md) e o script [mneme_fimathe_xauusd_m5.pine](mneme_fimathe_xauusd_m5.pine). Ele é bloqueado até completar os parâmetros e confirmar os custos nas Propriedades; simula no Testador e não envia ordens.
+
 Para todas as familias juntas, com entrada somente quando pelo menos duas concordam, use [a estrategia de confluencia](CONFLUENCIA-BTC-M15.md). O script individual abaixo continua disponivel para comparar regras separadamente.
 
 Arquivo: [mneme_btc_m15.pine](mneme_btc_m15.pine), Pine Script v6. Um script com seis regras selecionaveis; cada copia no grafico executa uma regra e tem sua propria carteira simulada. Nao soma as carteiras, nao escolhe automaticamente a melhor estrategia e nao envia ordens ao MNEME ou a corretoras.

@@ -152,6 +152,41 @@ services:
       retries: 3
       start_period: 120s
 
+  # Espelho isolado de velas nativas M5 OANDA:XAUUSD recebidas pelo Pages.
+  tradingview:
+    profiles: ["tradingview"]
+    <<: *servico
+    command: [".venv/bin/python", "-m", "mneme.dados.tradingview_xauusd"]
+    env_file:
+      - path: ./.env.tradingview
+        required: false
+    mem_limit: 250m
+    cpus: 0.2
+    healthcheck:
+      test: ["CMD", ".venv/bin/python", "-c", "import datetime as d,pathlib as p; f=p.Path('/dados/mercado/tradingview_xauusd.batimento'); raise SystemExit(0 if f.exists() and (d.datetime.now(d.timezone.utc)-d.datetime.fromisoformat(__import__('json').loads(f.read_text())['quando'])).total_seconds()<120 else 1)"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+
+  # Reexecuta apenas velas M5 novas da sessão de acompanhamento e salva o placar Fimathe simulado.
+  fimathe:
+    profiles: ["tradingview"]
+    <<: *servico
+    command: [".venv/bin/python", "-m", "mneme.carteira_fimathe"]
+    environment:
+      MNEME_DADOS_MERCADO: /dados/mercado
+      MNEME_OPERACAO: /dados/operacao
+      MNEME_FIMATHE_CONFIG: /dados/operacao/fimathe_xauusd_config.json
+    mem_limit: 300m
+    cpus: 0.25
+    healthcheck:
+      test: ["CMD", ".venv/bin/python", "-c", "import datetime as d,pathlib as p; f=p.Path('/dados/operacao/fimathe_xauusd.batimento'); raise SystemExit(0 if f.exists() and (d.datetime.now(d.timezone.utc)-d.datetime.fromisoformat(f.read_text())).total_seconds()<120 else 1)"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+
   # Sinais do cenário escolhido (dados/digitais/cenario.json) para o card da extensão do Chrome. Só lê o diário do motor.
   # Publicado só em 127.0.0.1 da VPS: a extensão chega pelo túnel SSH (colaborar/tunel-sinais.sh). Chave no .env (MNEME_SINAIS_LER).
   sinais:

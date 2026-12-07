@@ -1,0 +1,13 @@
+//@version=6
+indicator("MNEME · OANDA XAUUSD M5", overlay=true)
+
+webhookSecret = input.string("COLE_A_CHAVE_DE_ESCRITA_AQUI", "Chave do webhook")
+if syminfo.tickerid != "OANDA:XAUUSD" or timeframe.period != "5"
+    runtime.error("Use o gráfico OANDA:XAUUSD no período de 5 minutos.")
+
+if barstate.isconfirmed
+    payload = '{"secret":"' + webhookSecret + '","symbol":"' + syminfo.tickerid + '","timeframe":"' + timeframe.period +
+      '","time":' + str.tostring(time) + ',"open":' + str.tostring(open, format.mintick) +
+      ',"high":' + str.tostring(high, format.mintick) + ',"low":' + str.tostring(low, format.mintick) +
+      ',"close":' + str.tostring(close, format.mintick) + '}'
+    alert(payload, alert.freq_once_per_bar_close)
