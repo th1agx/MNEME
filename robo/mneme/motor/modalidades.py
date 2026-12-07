@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
@@ -51,6 +51,19 @@ class Limites:
 
 
 @dataclass(frozen=True)
+class ConfiguracaoSombraForex:
+    timeframe_min: int = 60
+    ema_periodo: int = 50
+    limite_exposicao_usd: int = 1
+
+    def __post_init__(self):
+        if self.timeframe_min != 60 or self.ema_periodo != 50:
+            raise ValueError("Este experimento fica fixo em H1 e EMA 50 durante a coleta.")
+        if self.limite_exposicao_usd < 1:
+            raise ValueError("O limite de exposição USD deve ser pelo menos 1.")
+
+
+@dataclass(frozen=True)
 class Configuracao:
     modo: str
     banca: float
@@ -58,6 +71,7 @@ class Configuracao:
     min_operacoes_evidencia: int
     limites: Limites
     estrategias: tuple[Estrategia, ...]
+    sombra_forex: ConfiguracaoSombraForex = field(default_factory=ConfiguracaoSombraForex)
 
 
 def _modalidade(m: dict) -> Modalidade:
@@ -79,7 +93,8 @@ def carregar_configuracao(caminho: Path | str) -> Configuracao | None:
         for ativo in mercado["ativos"]:
             for m in mercado["modalidades"]:
                 estrategias.append(Estrategia(mercado["mercado"], ativo, int(m["candle"]), int(m["expiracao"]), _modalidade(m), float(m.get("fracao", 0.1))))
-    return Configuracao(d["modo"], float(d["banca"]), float(d["risco_por_operacao"]), int(d["min_operacoes_evidencia"]), Limites(**d["limites"]), tuple(estrategias))
+    sombra = ConfiguracaoSombraForex(**d.get("sombra_forex", {}))
+    return Configuracao(d["modo"], float(d["banca"]), float(d["risco_por_operacao"]), int(d["min_operacoes_evidencia"]), Limites(**d["limites"]), tuple(estrategias), sombra)
 
 
 def _janela(v: pd.DataFrame, entrada_em: pd.Timestamp, minutos: int) -> pd.DataFrame:

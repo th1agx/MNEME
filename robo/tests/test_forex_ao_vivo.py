@@ -28,6 +28,22 @@ def test_yahoo_so_entra_vela_fechada_e_sem_buraco():
     assert (v["origem"] == "yahoo").all() and (v["recebido_em"] == pd.Timestamp(AGORA)).all()
 
 
+def test_yahoo_converte_candles_h1_nativos_e_descarta_o_aberto(tmp_path):
+    inicio = datetime(2026, 11, 17, 11, 0, tzinfo=timezone.utc)
+    ts = [int((inicio + timedelta(hours=i)).timestamp()) for i in range(3)]
+    resposta = {"chart": {"result": [{"timestamp": ts, "indicators": {"quote": [{
+        "open": [1.1, 1.2, 1.3], "high": [1.2, 1.3, 1.4], "low": [1.0, 1.1, 1.2],
+        "close": [1.15, 1.25, 1.35], "volume": [0, 0, 0],
+    }]}}]}}
+    velas = velas_yahoo(resposta, datetime(2026, 11, 17, 13, 30, tzinfo=timezone.utc), intervalo_min=60)
+    h1 = ArmazemVelas(tmp_path, intervalo_min=60)
+
+    assert len(velas) == 2
+    assert (velas["origem"] == "yahoo:1h").all()
+    assert h1.gravar("EURUSD", velas, datetime(2026, 11, 17, 13, 30, tzinfo=timezone.utc)) == 2
+    assert len(h1.ler("EURUSD", como_de=datetime(2026, 11, 17, 13, 30, tzinfo=timezone.utc))) == 2
+
+
 def test_ouro_respeita_o_horario_do_mercado():
     assert ouro_aberto(datetime(2026, 11, 17, 14, 0, tzinfo=timezone.utc))
     assert not ouro_aberto(datetime(2026, 11, 17, 22, 30, tzinfo=timezone.utc))  # pausa diária
@@ -48,7 +64,7 @@ def test_ciclo_grava_moedas_e_ouro_com_origem(tmp_path):
     inicio = AGORA.replace(second=0) - timedelta(minutes=10)
 
     def responder(pedido: httpx.Request) -> httpx.Response:
-        assert "query1.finance.yahoo.com" in str(pedido.url) and "interval=1m" in str(pedido.url)
+        assert "query1.finance.yahoo.com" in str(pedido.url) and "interval=" in str(pedido.url)
         return httpx.Response(200, json=resposta_yahoo(inicio, 11))
 
     armazem = ArmazemVelas(tmp_path)
@@ -77,5 +93,6 @@ def test_mercado_fechado_ainda_bate_o_coracao(tmp_path):
     vazio = {"chart": {"result": [{"timestamp": [], "indicators": {"quote": [{"open": [], "high": [], "low": [], "close": [], "volume": []}]}}]}}
     c = ColetorForex(ArmazemVelas(tmp_path / "nova"), httpx.Client(transport=httpx.MockTransport(lambda p: httpx.Response(200, json=vazio))),
                      BinanceFalsa(), relogio=lambda: sabado)
-    assert c.ciclo() == {"EURUSD": 0, "GBPUSD": 0, "USDJPY": 0, "USDCAD": 0, "XAUUSD": 0}
+    assert c.ciclo() == {"EURUSD": 0, "EURUSD_H1": 0, "EURGBP": 0, "EURJPY": 0,
+                         "GBPUSD": 0, "GBPUSD_H1": 0, "USDJPY": 0, "USDJPY_H1": 0, "USDCAD": 0, "XAUUSD": 0}
     assert (tmp_path / "nova" / "forex.batimento").exists()

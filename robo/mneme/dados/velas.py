@@ -31,9 +31,12 @@ def linha(abertura_ms: int, abertura, maxima, minima, fechamento, volume, volume
             "negocios": negocios, "recebido_em": recebido_em, "origem": origem}
 
 
-def validar(velas: pd.DataFrame, agora: datetime) -> tuple[pd.DataFrame, pd.DataFrame]:
+def validar(velas: pd.DataFrame, agora: datetime, intervalo_min: int = 1) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Separa as velas boas das ruins. Vela ruim nunca é corrigida: vai para a quarentena."""
-    fechamento_em = velas["abertura_em"] + UM_MINUTO
+    if intervalo_min <= 0:
+        raise ValueError("O intervalo da vela deve ser positivo")
+    duracao = pd.Timedelta(minutes=intervalo_min)
+    fechamento_em = velas["abertura_em"] + duracao
     boa = (
         velas[PRECOS].notna().all(axis=1)
         & (velas[PRECOS] > 0).all(axis=1)
@@ -43,6 +46,7 @@ def validar(velas: pd.DataFrame, agora: datetime) -> tuple[pd.DataFrame, pd.Data
         & (velas["volume_comprador"] <= velas["volume"])
         & (velas["negocios"] >= 0)
         & (velas["abertura_em"].dt.second == 0)
+        & (velas["abertura_em"].dt.minute % intervalo_min == 0)
         & (fechamento_em <= pd.Timestamp(agora))  # vela ainda aberta ou no futuro não entra
     )
     return velas[boa], velas[~boa]

@@ -22,6 +22,7 @@ from .conhecimento import chave_da_estrategia
 from .modalidades import ComStop, Configuracao, Estrategia, amplitude_media, carregar_configuracao, liquidar_fixa, liquidar_stop
 from .risco import Aprovacao, Estado, avaliar
 from .sinal import chave_da_decisao, como_dicionario, criar_sinal
+from .sombra_forex import CarteirasSombraForex
 
 log = logging.getLogger("mneme.motor")
 
@@ -41,7 +42,7 @@ def carregar_modelos(pasta: Path) -> dict[str, dict]:
 
 
 class Motor:
-    def __init__(self, raiz: Path | str, configuracao: Configuracao | None, diario: Diario, pasta_modelos: Path, relogio: Callable[[], datetime] = agora_utc, velas=None, parar_em: Path | None = None):
+    def __init__(self, raiz: Path | str, configuracao: Configuracao | None, diario: Diario, pasta_modelos: Path, relogio: Callable[[], datetime] = agora_utc, velas=None, parar_em: Path | None = None, registrar_sombra_forex: bool = True):
         self.raiz, self.config, self.diario, self.pasta_modelos, self.relogio = Path(raiz), configuracao, diario, Path(pasta_modelos), relogio
         self.velas = velas or ArmazemVelas(raiz)
         self.eventos = ArmazemEventos(raiz)
@@ -49,6 +50,9 @@ class Motor:
         self.parar_em = parar_em or self.raiz.parent / "PARAR"
         self.executor = criar_executor(configuracao.modo, diario) if configuracao else None
         self.vistas: set[str] = set()
+        self.sombras_forex = (CarteirasSombraForex(diario, ArmazemVelas(raiz, configuracao.sombra_forex.timeframe_min),
+                                                    configuracao.sombra_forex.limite_exposicao_usd)
+                              if configuracao and registrar_sombra_forex else None)
 
     def ciclo(self) -> dict:
         agora = pd.Timestamp(self.relogio())
@@ -105,6 +109,9 @@ class Motor:
         chave = chave_da_decisao(d)
         registro = {"chave": chave, "estrategia": e.nome, "mercado": e.mercado, "ativo": e.ativo, "modalidade": e.modalidade.tipo, "vela": vela, "decidido_em": decidido_em, "latencia_s": (decidido_em - vela - UM_MINUTO).total_seconds(), "direcao": d.direcao, "forca": d.forca,
                     "expectativa": d.expectativa, "evidencia": {k: d.evidencia.get(k) for k in ("operacoes", "acerto", "ic95_dias", "r_bruto")}, "motivo": d.motivo_tecnico, "contexto": d.contexto, "sinal": como_dicionario(sinal)}
+        if self.sombras_forex:
+            self.sombras_forex.registrar(sinal=como_dicionario(sinal), direcao=d.direcao, indicadores=linha.to_dict())
+            self.sombras_forex.exportar_csv(self.raiz.parent / "operacao" / "historico_forex_sombra.csv")
         situacao = self.diario.situacao_da_estrategia(e.nome, agora, self.config.banca)
         estado = Estado(kill_switch=self.parar_em.exists(), idade_dados_min=(agora - vela - UM_MINUTO).total_seconds() / 60, chave_repetida=self.diario.conhecida(chave), **situacao)
         aprovacao, recusa = avaliar(chave, estado, self.config.limites, self.config.risco_por_operacao)
@@ -185,6 +192,19 @@ class Motor:
                 apuradas += 1
             elif agora - vence > pd.Timedelta(days=1):
                 self.diario.encerrar(linha["chave"], None, agora)
+        if self.sombras_forex:
+            sombra_abertas = self.sombras_forex.abertas()
+            primeiras = {}
+            for linha in sombra_abertas:
+                if linha["carteira"] == "sombra_atual":
+                    ativo = linha["ativo"]
+                    primeiras[ativo] = min(pd.Timestamp(linha["entrada_em"]), primeiras.get(ativo, pd.Timestamp(linha["entrada_em"])))
+            sombra_apuradas = 0
+            for par, entrada in primeiras.items():
+                velas = self.velas.ler(par, inicio=entrada.to_pydatetime(), como_de=agora.to_pydatetime())
+                sombra_apuradas += self.sombras_forex.apurar(velas, agora, ativo=par)
+            if sombra_apuradas:
+                self.sombras_forex.exportar_csv(self.raiz.parent / "operacao" / "historico_forex_sombra.csv")
         return apuradas
 
 

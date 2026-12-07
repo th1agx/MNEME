@@ -9,24 +9,29 @@ from pathlib import Path
 
 import pandas as pd
 
-from .velas import COLUNAS, UM_MINUTO, tabela, validar
+from .velas import COLUNAS, tabela, validar
 
 
 class ArmazemVelas:
-    def __init__(self, raiz: Path | str):
+    def __init__(self, raiz: Path | str, intervalo_min: int = 1):
         self.raiz = Path(raiz)
+        if intervalo_min <= 0:
+            raise ValueError("O intervalo da vela deve ser positivo")
+        self.intervalo_min = intervalo_min
+        self.diretorio = f"velas_{intervalo_min // 60}h" if intervalo_min % 60 == 0 else f"velas_{intervalo_min}m"
+        self.duracao = pd.Timedelta(minutes=intervalo_min)
 
     def _arquivo(self, par: str, dia: str) -> Path:
-        return self.raiz / "velas_1m" / par / f"{dia}.parquet"
+        return self.raiz / self.diretorio / par / f"{dia}.parquet"
 
     def _dias(self, par: str) -> list[Path]:
-        return sorted((self.raiz / "velas_1m" / par).glob("*.parquet"))
+        return sorted((self.raiz / self.diretorio / par).glob("*.parquet"))
 
     def gravar(self, par: str, velas: pd.DataFrame, agora: datetime) -> int:
         """Valida e grava. A primeira versão de cada vela fica: a hora de chegada original não é reescrita."""
         if velas.empty:
             return 0
-        boas, ruins = validar(velas, agora)
+        boas, ruins = validar(velas, agora, self.intervalo_min)
         if not ruins.empty:
             self._quarentena(par, ruins, agora)
         novas = 0
@@ -72,7 +77,7 @@ class ArmazemVelas:
             velas = velas[velas.index < pd.Timestamp(fim)]
         if como_de is not None:
             limite = pd.Timestamp(como_de)
-            velas = velas[(velas.index + UM_MINUTO <= limite) & (velas["recebido_em"].isna() | (velas["recebido_em"] <= limite))]
+            velas = velas[(velas.index + self.duracao <= limite) & (velas["recebido_em"].isna() | (velas["recebido_em"] <= limite))]
         return velas
 
     def ultima_abertura(self, par: str) -> datetime | None:
@@ -88,8 +93,8 @@ class ArmazemVelas:
             return []
         saltos = pd.Series(aberturas[1:] - aberturas[:-1], index=aberturas[:-1])
         faltando = []
-        for antes, salto in saltos[saltos > UM_MINUTO].items():
-            faltando.append(((antes + UM_MINUTO).to_pydatetime(), (antes + salto - UM_MINUTO).to_pydatetime(), int(salto / UM_MINUTO) - 1))
+        for antes, salto in saltos[saltos > self.duracao].items():
+            faltando.append(((antes + self.duracao).to_pydatetime(), (antes + salto - self.duracao).to_pydatetime(), int(salto / self.duracao) - 1))
         return faltando
 
     def resumo(self, par: str) -> dict:

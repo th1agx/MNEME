@@ -58,7 +58,8 @@ def reproduzir(raiz: Path, config: Configuracao, ativos: set[str], inicio: datet
         raise ValueError("A reprodução não pode entrar na área selada.")
     agora = {"t": inicio}
     filtrada = Configuracao(config.modo, config.banca, config.risco_por_operacao, config.min_operacoes_evidencia, config.limites, tuple(e for e in config.estrategias if e.ativo in ativos))
-    motor = Motor(raiz, filtrada, diario, pasta_modelos, relogio=lambda: agora["t"], velas=VelasAte(ArmazemVelas(raiz), lambda: agora["t"]), parar_em=Path("/nao/existe"))
+    motor = Motor(raiz, filtrada, diario, pasta_modelos, relogio=lambda: agora["t"], velas=VelasAte(ArmazemVelas(raiz), lambda: agora["t"]),
+                  parar_em=Path("/nao/existe"), registrar_sombra_forex=False)
     motor.batimento = Path(os.devnull)
     total = {"apuradas": 0, "operadas": 0, "sombra": 0, "sem_oportunidade": 0}
     for _ in range(dias * 1440):

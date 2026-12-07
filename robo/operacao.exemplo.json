@@ -4,6 +4,11 @@
   "banca": 100,
   "risco_por_operacao": 1,
   "min_operacoes_evidencia": 200,
+  "sombra_forex": {
+    "timeframe_min": 60,
+    "ema_periodo": 50,
+    "limite_exposicao_usd": 1
+  },
   "limites": {
     "meta_dia_pct": 20,
     "perda_dia_pct": 10,
