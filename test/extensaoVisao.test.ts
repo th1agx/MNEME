@@ -6,6 +6,9 @@ let V: {
   pivos(v: Vela[], l?: number): { topos: { i: number; y: number }[]; fundos: { i: number; y: number }[] };
   ler(v: Vela[], frente?: number): any;
   assinatura(v: Vela[]): string;
+  scanEngolfo(v: Vela[], periodo: number): {
+    estado: string; direcao?: number; necessarias?: number; estrutura?: string; expiracaoDemo?: number | null;
+  };
 };
 
 beforeAll(async () => {
@@ -27,6 +30,45 @@ function imagem(velas: { lado: number; ct: number; cb: number; max: number; min:
 }
 
 describe("visão da tela", () => {
+  const scan = (lado: number, fe: number, ab = 160, fechadas = 10): Vela[] => {
+    const bases = Array.from({ length: fechadas }, (_, i) => ({ x: i * 10, lado: -1, ab: 120, fe: 160, max: 105, min: 170 }));
+    const velas = [...bases, { x: fechadas * 10, lado: 1, ab, fe, max: 100, min: 170 }];
+    return lado === 1 ? velas : velas.map((v) => ({ ...v, lado: -v.lado, ab: 300 - v.ab, fe: 300 - v.fe, max: 300 - v.min, min: 300 - v.max }));
+  };
+
+  it("trata o engolfo da vela aberta como provisório nos dois sentidos", () => {
+    expect(V.scanEngolfo(scan(1, 110), 30)).toMatchObject({ estado: "engolfou", direcao: 1 });
+    expect(V.scanEngolfo(scan(-1, 110), 30)).toMatchObject({ estado: "engolfou", direcao: -1 });
+    expect(V.scanEngolfo(scan(1, 140), 30)).toMatchObject({ estado: "formando", direcao: 1, expiracaoDemo: null });
+    expect(V.scanEngolfo(scan(1, 161, 168), 30)).toMatchObject({ estado: "sem_engolfo" });
+    expect(V.scanEngolfo(scan(1, 110, 150), 30)).toMatchObject({ estado: "sem_engolfo" });
+  });
+
+  it.each([5, 10, 30])("sugere expiração demo de uma vela de %i s nos dois sentidos", (periodo) => {
+    for (const lado of [-1, 1]) {
+      expect(V.scanEngolfo(scan(lado, 110, 160, 300 / periodo), periodo))
+        .toMatchObject({ estado: "engolfou", direcao: lado, expiracaoDemo: periodo });
+    }
+  });
+
+  it("pede cinco minutos fechados e rejeita lacuna entre as velas visíveis", () => {
+    expect(V.scanEngolfo(scan(1, 110), 5)).toMatchObject({ estado: "poucas_velas", necessarias: 61 });
+    expect(V.scanEngolfo(scan(1, 110), 10)).toMatchObject({ estado: "poucas_velas", necessarias: 31 });
+    expect(V.scanEngolfo(scan(1, 110), 60)).toMatchObject({ estado: "periodo_invalido" });
+    const velas = scan(1, 110).map((vela, i) => i === 10 ? { ...vela, x: 110 } : vela);
+    expect(V.scanEngolfo(velas, 30)).toMatchObject({ estado: "lacuna" });
+  });
+
+  it("lê o engolfo da imagem do gráfico, sem depender dos pavios", () => {
+    const W = 400, H = 300;
+    const velas = [
+      ...Array.from({ length: 10 }, () => ({ lado: -1, ct: 120, cb: 160, max: 90, min: 175 })),
+      { lado: 1, ct: 110, cb: 160, max: 105, min: 165 },
+    ];
+    expect(V.scanEngolfo(V.detectar(imagem(velas, W, H), W, H), 30))
+      .toMatchObject({ estado: "engolfou", direcao: 1, cobertura: 100 });
+  });
+
   it("acha cada vela com corpo, pavio e cor", () => {
     const d = imagem([{ lado: 1, ct: 100, cb: 150, max: 90, min: 160 }, { lado: -1, ct: 110, cb: 130, max: 80, min: 140 }]);
     const v = V.detectar(d, 400, 300);

@@ -13,65 +13,167 @@
   const raiz = host.attachShadow({ mode: "closed" });
   raiz.innerHTML = `
     <style>
-      .card{font:600 14px/1.3 -apple-system,Segoe UI,Roboto,sans-serif;color:#fff;background:#1b1f27;border-radius:14px;
-        box-shadow:0 8px 28px rgba(0,0,0,.45);width:250px;overflow:hidden;user-select:none}
-      .topo{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#11141a;cursor:move;font-size:12px;color:#9aa4b2}
-      .topo button{background:none;border:0;color:#9aa4b2;font-size:14px;cursor:pointer}
-      .topo .pares{max-width:86px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:#cfd6e0}
+      .card{--linha:#2e3d49;--texto:#eaecef;--apoio:#a5b2bd;font:600 12px/1.35 "IBM Plex Sans",Segoe UI,sans-serif;color:var(--texto);
+        font-variant-numeric:tabular-nums;background:#10151c;border:1px solid var(--linha);border-radius:12px;
+        box-shadow:0 8px 30px #05080caa;width:min(302px,calc(100vw - 32px));max-height:54dvh;box-sizing:border-box;
+        overflow:hidden;user-select:none;display:flex;flex-direction:column;color-scheme:dark}
+      .topo{flex:none;display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;background:#141b23;cursor:move}
+      .marca{display:flex;align-items:center;gap:6px;white-space:nowrap;letter-spacing:.07em;font-weight:750}
+      .marca::before{content:"";width:8px;height:8px;box-sizing:border-box;transform:rotate(45deg);border:1px solid #96d5ee;box-shadow:0 0 7px #84ccee55}
+      .controles{display:flex;align-items:center;min-width:0;gap:2px}
+      .topo button,.modo button{border:1px solid transparent;border-radius:5px;background:transparent;color:var(--apoio);cursor:pointer;min-height:26px;padding:2px 5px}
+      .topo button:hover,.modo button:hover{background:#26323d;color:var(--texto)}
+      .topo .pares{max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:inherit;color:var(--texto)}
+      .topo .pares[hidden]{display:none}
+      .modo{flex:none;display:flex;gap:3px;padding:4px 6px;border-block:1px solid var(--linha);background:#101820}
+      .modo button{flex:1;font:inherit;font-size:11px;white-space:nowrap}
+      .modo button[aria-pressed="true"]{background:#243746;border-color:#47647b;color:#e0f3ff}
+      button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #9ddaff;outline-offset:1px}
       .seletor{padding:8px;border-bottom:1px solid #303744;background:#171b22;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
       .seletor[hidden]{display:none}
+      .seletor{max-height:106px;overflow:auto;flex-shrink:0;overscroll-behavior:contain}
       .seletor button{border:1px solid #3a4150;border-radius:6px;background:#262d38;color:#e2e8f0;padding:5px;font:600 11px -apple-system,Segoe UI,sans-serif;cursor:pointer}
       .seletor button.ativo{border-color:#2f6fed;background:#1d3f7a}
-      .corpo{padding:12px}
-      .grande{font-size:30px;font-weight:800;letter-spacing:.5px;text-align:center;padding:10px;border-radius:10px;margin:6px 0}
-      .call{background:#13a85b}.put{background:#e0384b}.neutro{background:#3a4150}
-      .linha{display:flex;justify-content:space-between;font-size:13px;color:#cfd6e0;margin-top:4px}
-      .tempo{font-size:22px;text-align:center;margin-top:6px}
+      .corpo,.painel-scan{padding:8px 10px;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;max-height:228px}
+      .corpo[hidden],.painel-scan[hidden],.min .modo,.min .corpo,.min .painel-scan,.min .seletor{display:none}
+      .grande{font-size:17px;font-weight:750;text-align:center;padding:5px;border-radius:5px;margin:3px 0;border:1px solid var(--linha)}
+      .call{background:#13342c;color:#9ef5ce}.put{background:#3d202b;color:#ffd0d8}.neutro{background:#1c2832}
+      .linha{display:flex;justify-content:space-between;gap:5px;font-size:11px;color:#cfd6e0;margin-top:4px}
+      .tempo{font-size:16px;text-align:center;margin-top:4px}
       .acoes{display:flex;gap:6px;margin-top:10px}
       .acoes input{width:70px;padding:6px;border-radius:8px;border:0;background:#2a303b;color:#fff;font:inherit}
       .acoes button{flex:1;padding:7px;border:0;border-radius:8px;font:inherit;cursor:pointer;background:#2f6fed;color:#fff}
       .acoes button.nao{background:#3a4150}
-      .msg{font-size:12px;color:#9aa4b2;text-align:center;margin-top:8px}
-      .teste{margin-top:12px;padding-top:10px;border-top:1px solid #6a5522}
+      .msg{font-size:11px;color:var(--apoio);text-align:center;margin-top:5px}
+      .teste{margin-top:8px;padding-top:7px;border-top:1px solid #6a5522}
       .teste .rotulo{font-size:11px;color:#f6c85f;text-align:center;font-weight:800}
       .teste .direcao{font-size:18px;font-weight:800;text-align:center;margin-top:6px}
       .teste .acoes button{background:#7a5c19}
-      .forex-sombra{margin-top:12px;padding-top:10px;border-top:1px solid #315b51;max-height:220px;overflow:auto}
+      .forex-sombra{margin-top:8px;padding-top:7px;border-top:1px solid var(--linha);max-height:135px;overflow:auto}
       .forex-sombra .rotulo{font-size:11px;color:#70d5ae;text-align:center;font-weight:800;margin-bottom:6px}
       .forex-item{padding:6px 0;border-top:1px solid #303744}
       .forex-item .compra{color:#34d399}.forex-item .venda{color:#fb7185}
       .forex-item .msg{margin-top:3px}
-      .historico{max-height:300px;overflow:auto;margin-top:8px;border-top:1px solid #303744;padding-top:6px}
+      .historico{max-height:145px;overflow:auto;margin-top:6px;border-top:1px solid var(--linha);padding-top:5px}
       .historico .msg{text-align:left;padding:3px 0}
-      .min .corpo{display:none}
-      .min .seletor{display:none}
-      @media (max-width:1500px), (max-height:900px){
-        .card{width:min(230px,calc(100vw - 16px));max-height:76dvh;display:flex;flex-direction:column;border-radius:11px}
-        .topo{flex:none;gap:5px;padding:6px 8px;touch-action:none}
-        .topo>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-        .topo>span:last-child{display:flex;align-items:center;gap:2px;flex:none}
-        .topo button{padding:2px;font-size:13px;line-height:1}
-        .topo .pares{max-width:52px;font-size:10px}
-        .seletor{flex:none;padding:6px;gap:4px}
-        .seletor button{padding:4px;font-size:10px}
-        .corpo{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:8px}
-        .grande{font-size:24px;padding:7px;margin:5px 0}
-        .linha{font-size:11px}
-        .tempo{font-size:19px;margin-top:4px}
-        .msg{font-size:11px;margin-top:5px}
-        .teste,.forex-sombra{margin-top:8px;padding-top:7px}
-        .forex-sombra{max-height:145px}
-        .historico{max-height:180px}
-      }
+      .scan-campos{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+      .scan-campos label{display:flex;align-items:center;gap:5px;color:var(--apoio)}
+      .scan-campos select,.scan-rodar{padding:4px 6px;min-height:27px;border:1px solid #47647b;border-radius:5px;background:#172632;color:var(--texto);font:inherit}
+      .scan-rodar{cursor:pointer;color:#e4f6ff;background:#234258}
+      .scan-rodar:disabled{color:var(--apoio);border-color:var(--linha);background:#19222b;cursor:default}
+      .scan-resultado{--lado:var(--apoio);margin-top:7px;padding:7px 8px;border:1px solid var(--linha);border-left:2px solid var(--lado);border-radius:6px;
+        background:repeating-linear-gradient(90deg,transparent 0 15px,#96cfff08 15px 16px),#121d26}
+      .scan-resultado[data-lado="1"]{--lado:#8ef1c6}
+      .scan-resultado[data-lado="-1"]{--lado:#ffabb9}
+      .scan-leitura{display:flex;justify-content:space-between;align-items:center;gap:6px}
+      .scan-leitura strong{font-size:17px;line-height:1.2;color:var(--lado)}
+      .scan-duracao{padding:2px 6px;border:1px solid currentColor;border-radius:4px;font-size:15px;color:var(--lado);white-space:nowrap}
+      .scan-detalhe{color:var(--apoio);font-size:11px;margin-top:3px}
+      .scan-progresso{display:block;width:100%;height:5px;accent-color:var(--lado);margin-top:5px}
+      .scan-duracao[hidden],.scan-progresso[hidden],.scan-detalhe:empty{display:none}
     </style>
-    <div class="card"><div class="topo"><span>MNEME · sinais</span><span><button class="pares" title="escolher paridade">Todas ▾</button><button class="hist" title="histórico do cenário">▦</button><button class="som" title="desativar som" aria-pressed="true">🔔</button><button class="graf" title="leitura no gráfico">📈</button><button class="min" title="minimizar">–</button></span></div><div class="seletor" hidden></div><div class="corpo"></div></div>`;
+    <div class="card"><div class="topo"><span class="marca">MNEME</span><span class="controles"><button class="pares" title="escolher paridade">Todas ▾</button><button class="som" title="desativar som" aria-pressed="true">🔔</button><button class="graf" title="leitura no gráfico">📈</button><button class="min" title="minimizar">–</button></span></div>
+      <nav class="modo" aria-label="Modo do painel"><button class="sinais-aba" aria-controls="mneme-corpo" aria-pressed="true">Sinais</button>${CORRETORA === "quotex" ? '<button class="scan-toggle" aria-controls="mneme-scan" aria-pressed="false">Scan</button>' : ""}<button class="hist" aria-controls="mneme-corpo" aria-pressed="false">Histórico</button></nav>
+      <div class="seletor" hidden></div><section class="painel-scan" id="mneme-scan" aria-label="Scan de engolfo" hidden></section><div class="corpo" id="mneme-corpo"></div></div>`;
   const card = raiz.querySelector(".card"), corpo = raiz.querySelector(".corpo");
-  raiz.querySelector(".topo .min").onclick = () => card.classList.toggle("min");
+  const painelScan = raiz.querySelector(".painel-scan");
+  const limparScan = CORRETORA === "quotex" ? montarScan() : () => {};
+  const botaoMin = raiz.querySelector(".topo .min");
+  botaoMin.setAttribute("aria-expanded", "true");
+  botaoMin.onclick = () => {
+    limparScan();
+    const minimo = card.classList.toggle("min");
+    botaoMin.setAttribute("aria-expanded", String(!minimo));
+    botaoMin.title = minimo ? "expandir" : "minimizar";
+    botaoMin.textContent = minimo ? "+" : "–";
+  };
   raiz.querySelector(".topo .graf").onclick = () => {
     // Com o gráfico da corretora na tela, o MNEME desenha em cima das velas dela; sem ele, abre a camada própria.
     const T = globalThis.MnemeTela, G = globalThis.MnemeGrafico;
     if (T && T.temGrafico()) T.alternar(); else if (G) G.alternar();
   };
+
+  function montarScan() {
+    const painel = painelScan;
+    const opcoes = '<option value="">Escolher</option><option value="5">5 s</option><option value="10">10 s</option><option value="30">30 s</option>';
+    painel.innerHTML = `
+      <div class="scan-campos">
+        <label>Vela no gráfico <select class="scan-periodo">${opcoes}</select></label>
+        <button class="scan-rodar" type="button" disabled>Scan · 5 min</button>
+      </div>
+      <div class="scan-resultado" role="status">
+        <div class="scan-leitura"><strong></strong><span class="scan-duracao" hidden></span></div>
+        <div class="scan-detalhe"></div>
+        <progress class="scan-progresso" max="100" aria-label="Cobertura do corpo anterior" hidden></progress>
+      </div>`;
+    const periodo = painel.querySelector(".scan-periodo");
+    const botao = painel.querySelector(".scan-rodar"), resultado = painel.querySelector(".scan-resultado");
+    const titulo = resultado.querySelector("strong"), duracao = resultado.querySelector(".scan-duracao");
+    const detalhe = resultado.querySelector(".scan-detalhe"), progresso = resultado.querySelector("progress");
+    const emDemo = () => /(?:^|\/)demo-trade(?:\/|$)/.test(location.pathname);
+    let leitura = 0, validade;
+
+    function mostrar(texto, { mensagem = "", lado = 0, segundos = 0, cobertura } = {}) {
+      titulo.textContent = texto;
+      detalhe.textContent = mensagem;
+      duracao.textContent = segundos ? `${segundos} s` : "";
+      duracao.hidden = !segundos;
+      progresso.hidden = cobertura === undefined;
+      if (cobertura !== undefined) progresso.value = cobertura;
+      resultado.dataset.lado = String(lado);
+    }
+
+    function limpar() {
+      leitura++;
+      clearTimeout(validade);
+      botao.disabled = !periodo.value || !emDemo();
+      if (!emDemo()) { mostrar("Conta demo", { mensagem: "Abra o gráfico da Quotex em modo demo." }); return; }
+      mostrar("Pronto para ler", { mensagem: "Demo · informe o período e deixe o gráfico ao vivo." });
+    }
+
+    periodo.onchange = limpar;
+    document.addEventListener("visibilitychange", limpar);
+    // Tirar o foco do painel para mexer no gráfico invalida a leitura anterior.
+    window.addEventListener("pointerdown", (e) => { if (e.target !== host && !painel.hidden) limpar(); }, true);
+    window.addEventListener("wheel", (e) => { if (e.target !== host && !painel.hidden) limpar(); }, { capture: true, passive: true });
+    botao.onclick = async () => {
+      limpar();
+      if (!emDemo() || document.hidden || botao.disabled) return;
+      const id = leitura, segundos = Number(periodo.value), rota = location.href;
+      const iniciou = performance.now();
+      botao.disabled = true;
+      mostrar("Lendo o gráfico…");
+      try {
+        const velas = await globalThis.MnemeTela.capturarVelas();
+        if (id !== leitura) return;
+        if (document.hidden || rota !== location.href || performance.now() - iniciou > 1000) {
+          mostrar("Leitura desatualizada", { mensagem: "Clique em Scan de novo." });
+          return;
+        }
+        if (!velas?.length) { mostrar("Gráfico ilegível", { mensagem: "Abra a visualização de velas." }); return; }
+        const r = globalThis.MnemeVisao.scanEngolfo(velas, segundos);
+        if (r.estado === "poucas_velas") { mostrar("Poucas velas visíveis", { mensagem: `${velas.length} de ${r.necessarias} velas. Diminua o zoom do gráfico.` }); return; }
+        if (r.estado === "lacuna") { mostrar("Leitura com lacunas", { mensagem: "Amplie um pouco as velas mantendo 5 min visíveis." }); return; }
+        if (r.estado === "periodo_invalido") { mostrar("Selecione o período do gráfico."); return; }
+        const contexto = `Estrutura visual: ${r.estrutura}`;
+        if (r.estado === "sem_engolfo") { mostrar("Sem entrada", { mensagem: `Sem engolfo visível · ${contexto}` }); return; }
+        if (r.expiracaoDemo) {
+          const acao = r.direcao > 0 ? "▲ Compra" : "▼ Venda";
+          mostrar(acao, { segundos: r.expiracaoDemo, lado: r.direcao, mensagem: "Expiração demo · 1 vela · engolfo provisório" });
+        } else {
+          const direcao = r.direcao > 0 ? "alta" : "baixa";
+          mostrar("Engolfo em formação", { cobertura: r.cobertura, mensagem: `${direcao} · ${r.cobertura}% do corpo · faça outro scan` });
+        }
+        // A direção é uma observação pontual e envelhece antes da expiração escolhida para o teste.
+        validade = setTimeout(() => mostrar("Leitura expirou", { mensagem: "Clique em Scan para atualizar." }), 3000);
+      } catch {
+        if (id === leitura) mostrar("Falha na leitura", { mensagem: "Atualize a aba e tente de novo." });
+      } finally {
+        if (id === leitura) botao.disabled = false;
+      }
+    };
+    return limpar;
+  }
   let som = true;
   const botaoSom = raiz.querySelector(".topo .som");
   function mostrarSom() {
@@ -114,21 +216,43 @@
   botaoPares.onclick = () => {
     if (!seletor.hidden) { seletor.hidden = true; return; }
     enviar({ tipo: "pares" }, (r) => {
-      if (r && !r.erro) { pares = Array.isArray(r.pares) ? r.pares : []; mostrarPares(); seletor.hidden = false; }
+      if (r && !r.erro && painelScan.hidden && !card.classList.contains("min")) {
+        pares = Array.isArray(r.pares) ? r.pares : [];
+        mostrarPares();
+        seletor.hidden = false;
+      }
     });
   };
   enviar({ tipo: "configuracao" }, (r) => { ativoSelecionado = r && r.ativo ? r.ativo : ""; mostrarPares(); });
 
   let historicoAberto = false, historico = null, erroHistorico = "";
-  raiz.querySelector(".topo .hist").onclick = () => {
-    historicoAberto = !historicoAberto;
+  const botoesVista = {
+    sinais: raiz.querySelector(".sinais-aba"),
+    scan: raiz.querySelector(".scan-toggle"),
+    historico: raiz.querySelector(".hist"),
+  };
+  function selecionarVista(vista) {
+    historicoAberto = vista === "historico";
+    painelScan.hidden = vista !== "scan";
+    corpo.hidden = botaoPares.hidden = vista === "scan";
+    seletor.hidden = true;
+    limparScan();
+    for (const [nome, botao] of Object.entries(botoesVista)) {
+      botao?.setAttribute("aria-pressed", String(nome === vista));
+    }
     if (historicoAberto) buscarHistorico();
     desenhar();
-  };
+  }
+  for (const [nome, botao] of Object.entries(botoesVista)) {
+    if (botao) botao.onclick = () => selecionarVista(nome);
+  }
 
   // Arrastar pelo topo.
   let arrasto = null;
-  raiz.querySelector(".topo").addEventListener("mousedown", (e) => { arrasto = { x: e.clientX, y: e.clientY, r: parseInt(host.style.right), b: parseInt(host.style.bottom) }; });
+  raiz.querySelector(".topo").addEventListener("mousedown", (e) => {
+    if (e.target.closest("button")) return;
+    arrasto = { x: e.clientX, y: e.clientY, r: parseInt(host.style.right), b: parseInt(host.style.bottom) };
+  });
   window.addEventListener("mousemove", (e) => { if (!arrasto) return; host.style.right = `${arrasto.r - (e.clientX - arrasto.x)}px`; host.style.bottom = `${arrasto.b - (e.clientY - arrasto.y)}px`; });
   window.addEventListener("mouseup", () => { arrasto = null; });
 

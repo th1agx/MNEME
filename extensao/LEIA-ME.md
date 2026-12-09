@@ -24,9 +24,17 @@ Os sinais aprovados e os testes demo continuam vindo do cenário escolhido em `d
 
 - **prepare** (até 1 min antes) → **ENTRE AGORA** (15 s a partir do minuto de entrada) → **em andamento** → **resultado**.
 - 🟢 CALL ou 🔴 PUT, ativo, expiração e contagem regressiva. O botão 🔔 no topo liga ou desliga o som dos avisos; clique em **Todas ▾** para escolher a paridade dos sinais. Os pares Forex vistos pelo motor também entram nesse seletor.
-- Clique em **▦** para abrir o histórico do cenário: ele separa testes demo de recomendações paper e mostra ganhos/perdas, taxa de acerto, expectativa por operação, payout médio e ponto de equilíbrio por paridade e hora de Brasília. Empates não entram na taxa; o histórico mede o que ocorreu, não promete resultado futuro.
+- Abra **Histórico** para ver ganhos/perdas, taxa de acerto, expectativa por operação, payout médio e ponto de equilíbrio por paridade e hora de Brasília, com testes demo e recomendações paper separados. Empates não entram na taxa.
 - A primeira abertura desta versão começa em **Todas**: o motor continua acompanhando todos os pares e o card mostra qualquer indicação ativa. Escolher um par passa a filtrar apenas o que aparece no card.
 - **Recomendação aprovada**: só entra no placar e no alerta principal quando o Motor e o Risk Engine aprovaram o sinal em `paper`.
 - **Teste em validação · conta demo**: hipóteses em sombra aparecem separadas, com paridade, direção, horário e alerta próprio. Não contam no placar oficial nem são recomendação para dinheiro real.
 - **Forex · sinais do motor em simulação**: últimas operações Forex da carteira sombra aparecem em uma lista separada, com estado aberto/ganho/perda e P&L simulado. São registros de estudo, não execução real.
 - **"entrei" + payout %**: registra na VPS (`dados/digitais/entradas.db`) o que a corretora mostrou. É a captura assistida do Motor 02, que mede o payout e o resultado reais.
+
+## Scan de engolfo na Quotex demo
+
+Abra o gráfico de velas no ponto ao vivo. Na aba **Scan** do card, informe o período de vela configurado no gráfico (5, 10 ou 30 s) e clique em **Scan · 5 min**. A janela usa a aparência de 5 minutos de velas fechadas (60, 30 ou 10 velas, conforme o período) mais a vela mais à direita. Se faltarem velas visíveis, ajuste o zoom.
+
+O Scan lê a imagem do gráfico aberto na Quotex sem túnel. Enquanto a vela aberta ainda está entrando no corpo anterior, mostra **em formação** e o percentual coberto. Quando já o cobriu, exibe **Compra** ou **Venda** e a expiração experimental, que dura uma vela a partir da entrada manual. Por exemplo, em um gráfico de 10 s, a sugestão é de 10 s. O horizonte é uma regra fixa do teste demo. A leitura pode mudar antes do fechamento; escaneie de novo para atualizar.
+
+Pela imagem, a extensão não verifica o período, a idade da cotação nem se a corretora oferece a expiração escolhida. O Scan não envia ordens, não apura o resultado do teste e não entra no placar do motor.

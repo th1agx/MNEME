@@ -125,5 +125,35 @@
     return fechadas.map((v) => `${v.lado}${Math.round(((v.min - v.max) / alt) * 4)}`).join("");
   }
 
-  globalThis.MnemeVisao = { corDoPixel, detectar, pivos, tendencia, ler, estruturaDe, zigue, assinatura };
+  /** Leitura visual de 5 min fechados mais a última vela aparente. O período vem da pessoa. */
+  function scanEngolfo(velas, periodo) {
+    if (![5, 10, 30].includes(periodo)) return { estado: "periodo_invalido" };
+    const necessarias = 300 / periodo + 1;
+    if (velas.length < necessarias) return { estado: "poucas_velas", necessarias };
+    const janela = velas.slice(-necessarias);
+    const distancias = janela.slice(1).map((v, i) => v.x - janela[i].x);
+    const passo = mediana(distancias);
+    // Tolerância geométrica para arredondamento e antialiasing. Um salto pode ser uma vela que a imagem não mostrou.
+    if (!(passo > 0) || distancias.some((d) => !(d > 0) || Math.abs(d - passo) > Math.max(1, passo / 4))) {
+      return { estado: "lacuna" };
+    }
+    const { topos, fundos } = pivos(janela);
+    const estrutura = estruturaDe(topos, fundos);
+    const [anterior, atual] = janela.slice(-2);
+    // Em pixels, o eixo Y desce. Projetar na direção da vela atual unifica os dois casos.
+    const direcao = atual.lado;
+    const corpoAnterior = (anterior.fe - anterior.ab) * direcao;
+    const tamanhoAtual = (atual.ab - atual.fe) * direcao;
+    const penetracao = (anterior.fe - atual.fe) * direcao;
+    if (anterior.lado !== -direcao || corpoAnterior <= 1 || tamanhoAtual <= 1 ||
+        (atual.ab - anterior.fe) * direcao < 0 || penetracao <= 1) {
+      return { estado: "sem_engolfo", estrutura, necessarias };
+    }
+    const estado = penetracao >= corpoAnterior ? "engolfou" : "formando";
+    // Horizonte do protocolo demo: uma vela a partir da entrada manual, igual nos dois lados.
+    const expiracaoDemo = estado === "engolfou" ? periodo : null;
+    return { estado, direcao, estrutura, necessarias, expiracaoDemo, cobertura: Math.min(100, Math.floor(100 * penetracao / corpoAnterior)) };
+  }
+
+  globalThis.MnemeVisao = { corDoPixel, detectar, pivos, tendencia, ler, estruturaDe, zigue, assinatura, scanEngolfo };
 })();

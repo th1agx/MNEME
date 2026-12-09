@@ -36,23 +36,31 @@
   let ligado = false, timer = null, alvo = null, mostra = null, assinatura = "", inicio = 0, ratio = 2, info = "";
   const grafico = () => document.querySelector("canvas.layer.plot");
 
-  /** Copia a imagem do gráfico logo depois de a corretora desenhar o quadro (o WebGL apaga a imagem depois disso). */
-  function olhar() {
+  /** Lê apenas o quadro atual. O WebGL pode limpar a imagem depois que a corretora desenha. */
+  function capturarVelas() {
     const c = grafico();
-    if (!c || !c.width) { info = "gráfico não encontrado"; return; }
-    requestAnimationFrame(() => queueMicrotask(() => {
+    if (!c || !c.width || !c.height || !c.getClientRects().length || document.hidden) return Promise.resolve(null);
+    return new Promise((resolve) => requestAnimationFrame(() => queueMicrotask(() => {
       try {
+        if (document.hidden || c !== grafico() || !c.getClientRects().length) { resolve(null); return; }
         const W = c.width, H = c.height, copia = new OffscreenCanvas(W, H), g = copia.getContext("2d");
         g.drawImage(c, 0, 0);
-        const velas = V.detectar(g.getImageData(0, 0, W, H).data, W, H), l = V.ler(velas);
-        if (!l) { info = `procurando velas (${velas.length})`; return; }
-        const ult = velas[velas.length - 1];
-        alvo = { ...l, atual: { x: ult.x, y: ult.fe }, x0: velas[0].x0 };
-        const nova = V.assinatura(velas);
-        if (nova !== assinatura || !mostra) { assinatura = nova; inicio = performance.now(); mostra = null; } // uma vela fechou: traça de novo
-        info = `${velas.length} velas · estrutura de ${l.estrutura}`;
-      } catch (e) { info = "não consegui ler o gráfico"; }
-    }));
+        resolve(V.detectar(g.getImageData(0, 0, W, H).data, W, H));
+      } catch (e) { resolve(null); }
+    })));
+  }
+
+  async function olhar() {
+    const velas = await capturarVelas();
+    if (!ligado) return;
+    if (!velas) { info = "não consegui ler o gráfico"; return; }
+    const l = V.ler(velas);
+    if (!l) { info = `procurando velas (${velas.length})`; return; }
+    const ult = velas[velas.length - 1];
+    alvo = { ...l, atual: { x: ult.x, y: ult.fe }, x0: velas[0].x0 };
+    const nova = V.assinatura(velas);
+    if (nova !== assinatura || !mostra) { assinatura = nova; inicio = performance.now(); mostra = null; } // uma vela fechou: traça de novo
+    info = `${velas.length} velas · estrutura de ${l.estrutura}`;
   }
 
   /** Aproxima o que está na tela do que foi lido, um pouco por quadro: a escala da corretora muda e as linhas deslizam. */
@@ -175,5 +183,5 @@
   }
 
   try { chrome.storage.local.get(["tela_ligada"]).then((c) => { if (c.tela_ligada) alternar(true); }); } catch (e) { /* extensão recarregada */ }
-  globalThis.MnemeTela = { alternar, temGrafico: () => !!grafico() };
+  globalThis.MnemeTela = { alternar, capturarVelas, temGrafico: () => !!grafico() };
 })();
