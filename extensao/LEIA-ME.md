@@ -40,3 +40,23 @@ O Scan lê a imagem do gráfico aberto na Quotex sem túnel. Enquanto a vela abe
 A cada captura, um feixe azul passa sobre o gráfico. Com movimento reduzido ativado, aparece apenas um contorno breve. O efeito deixa os controles da corretora acessíveis.
 
 Pela imagem, a extensão não verifica o período, a idade da cotação nem se a corretora oferece a expiração escolhida. O Scan não envia ordens, não apura o resultado do teste e não entra no placar do motor.
+
+### Estudo OTC demo
+
+Em **Scan**, expanda **Estudo OTC demo**. Abra um ativo OTC na conta demo e informe o nome, o payout em porcentagem e o período das velas. Selecione a estratégia que vai testar e a expiração (30 s inicial, com 5 s e 10 s disponíveis). Clique em **Scan · 5 min**. As quatro leituras usam a mesma captura. Só o cenário selecionado pode ser marcado.
+
+Clique em **Marcar teste demo** enquanto a leitura estiver válida. Faça a entrada demo manualmente na Quotex com o mesmo lado, ativo, payout e expiração. Depois, informe ganho, perda ou empate devolvido no painel. Use **Inconclusivo** se a entrada não aconteceu, os dados não bateram ou o resultado ficou duvidoso. O horário e o atraso guardados são os da marcação no navegador. O diário fica neste Chrome e independe do túnel.
+
+#### Protocolo exploratório OTC v1 (09/12/2026)
+
+As três hipóteses são de previsão em dados futuros da própria Quotex demo. Cada uma é contrastada com o **Engolfo aberto** já existente, a referência. Estas são as regras registradas antes da coleta:
+
+| Candidato | Gatilho visual | Previsão a testar |
+|---|---|---|
+| Engolfo confirmado | O corpo da última vela aparentemente fechada cobre o corpo oposto da anterior | A confirmação reduz o ruído da vela aberta |
+| Rejeição nas bordas | Em estrutura lateral, a última vela fechada ultrapassa uma borda da faixa com o pavio, volta para dentro e fecha na direção da rejeição | O retorno à faixa antecipa continuação para dentro |
+| Rompimento + reteste | Na direção da estrutura, uma vela fecha fora da faixa e a seguinte testa a borda e fecha novamente do lado de fora | O reteste favorece continuação na direção do rompimento |
+
+Para os dois sinais de faixa, os extremos vêm somente das velas anteriores ao gatilho. A estrutura usa dois topos e dois fundos, com pivôs confirmados por uma vela fechada de cada lado. Um pixel de tolerância evita classificar um toque como rompimento. A referência de engolfo aberto é a única regra que lê a vela em formação.
+
+O placar separa **estratégia, ativo OTC, período da vela e expiração**. Acerto é ganhos ÷ (ganhos + perdas). O saldo soma o payout do ganho, subtrai uma unidade por perda e zera empate devolvido. A média inclui empates devolvidos e exclui pendentes e inconclusivos. Os três candidatos em três expirações são nove combinações em cada período da vela, além dos controles. Registre em sessões diferentes. Poucas entradas, seleção manual, deformação da imagem, atraso e variação de payout podem explicar diferenças. Use novos dias reservados e uma comparação com a referência e com direção aleatória antes de interpretar resultado como vantagem. O placar é descritivo e o diário manual não valida nem promove nenhuma estratégia.

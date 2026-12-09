@@ -126,7 +126,7 @@
   }
 
   /** Leitura visual de 5 min fechados mais a última vela aparente. O período vem da pessoa. */
-  function scanEngolfo(velas, periodo) {
+  function janelaScan(velas, periodo) {
     if (![5, 10, 30].includes(periodo)) return { estado: "periodo_invalido" };
     const necessarias = 300 / periodo + 1;
     if (velas.length < necessarias) return { estado: "poucas_velas", necessarias };
@@ -137,9 +137,10 @@
     if (!(passo > 0) || distancias.some((d) => !(d > 0) || Math.abs(d - passo) > Math.max(1, passo / 4))) {
       return { estado: "lacuna" };
     }
-    const { topos, fundos } = pivos(janela);
-    const estrutura = estruturaDe(topos, fundos);
-    const [anterior, atual] = janela.slice(-2);
+    return { estado: "ok", janela, necessarias };
+  }
+
+  function engolfoEntre(anterior, atual) {
     // Em pixels, o eixo Y desce. Projetar na direção da vela atual unifica os dois casos.
     const direcao = atual.lado;
     const corpoAnterior = (anterior.fe - anterior.ab) * direcao;
@@ -147,13 +148,21 @@
     const penetracao = (anterior.fe - atual.fe) * direcao;
     if (anterior.lado !== -direcao || corpoAnterior <= 1 || tamanhoAtual <= 1 ||
         (atual.ab - anterior.fe) * direcao < 0 || penetracao <= 1) {
-      return { estado: "sem_engolfo", estrutura, necessarias };
+      return { estado: "sem_engolfo" };
     }
     const estado = penetracao >= corpoAnterior ? "engolfou" : "formando";
-    // Horizonte do protocolo demo: uma vela a partir da entrada manual, igual nos dois lados.
-    const expiracaoDemo = estado === "engolfou" ? periodo : null;
-    return { estado, direcao, estrutura, necessarias, expiracaoDemo, cobertura: Math.min(100, Math.floor(100 * penetracao / corpoAnterior)) };
+    return { estado, direcao, cobertura: Math.min(100, Math.floor(100 * penetracao / corpoAnterior)) };
   }
 
-  globalThis.MnemeVisao = { corDoPixel, detectar, pivos, tendencia, ler, estruturaDe, zigue, assinatura, scanEngolfo };
+  function scanEngolfo(velas, periodo) {
+    const leitura = janelaScan(velas, periodo);
+    if (leitura.estado !== "ok") return leitura;
+    const { janela, necessarias } = leitura;
+    const { topos, fundos } = pivos(janela);
+    const padrao = engolfoEntre(...janela.slice(-2));
+    return { ...padrao, estrutura: estruturaDe(topos, fundos), necessarias,
+      expiracaoDemo: padrao.estado === "engolfou" ? periodo : null };
+  }
+
+  globalThis.MnemeVisao = { corDoPixel, detectar, pivos, tendencia, ler, estruturaDe, zigue, assinatura, janelaScan, engolfoEntre, scanEngolfo };
 })();

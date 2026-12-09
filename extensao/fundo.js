@@ -1,6 +1,53 @@
 // MNEME Sinais: o processo de fundo. É o único que fala com o MNEME (pelo túnel SSH); a página da corretora nunca recebe a chave.
 const SITE_PADRAO = "http://127.0.0.1:8787"; // o túnel SSH até a VPS (colaborar/tunel-sinais.sh)
 const FILTRO_VERSAO = 2;
+if (typeof importScripts === "function") importScripts("otc.js");
+
+let filaOtc = Promise.resolve();
+function pedidoOtc(pedido, remetente) {
+  const trabalho = filaOtc.then(async () => {
+    const O = globalThis.MnemeOtc;
+    const url = new URL(remetente.url);
+    if (remetente.id !== chrome.runtime.id || url.protocol !== "https:" ||
+        !/(^|\.)(quotex\.com|qxbroker\.com)$/.test(url.hostname) || !/(^|\/)demo-trade(\/|$)/.test(url.pathname)) {
+      return { erro: "O estudo OTC funciona na Quotex demo." };
+    }
+    const local = chrome.storage.local;
+    if (pedido.tipo === "otc_listar") {
+      const dados = await local.get(null);
+      return { registros: Object.entries(dados).filter(([chave]) => chave.startsWith(O.PREFIXO)).map(([, valor]) => valor) };
+    }
+    if (pedido.tipo === "otc_entrada") {
+      const { config, direcao, lidoEm, entradaEm, id } = pedido;
+      const registro = O.entrada(config ?? {}, direcao, lidoEm, entradaEm, id);
+      if (!registro) return { erro: "Entrada demo inválida." };
+      const chave = O.PREFIXO + registro.id;
+      const salvo = (await local.get(chave))[chave];
+      if (salvo) {
+        const igual = Object.entries(registro).every(([k, v]) => k === "resultado" || salvo[k] === v);
+        return igual ? { ok: true } : { erro: "Já existe outro teste com este identificador." };
+      }
+      const agora = Date.now();
+      if (entradaEm > agora || agora - entradaEm > O.VALIDADE_MS) {
+        return { erro: "Entrada demo inválida ou desatualizada. Faça outro Scan." };
+      }
+      await local.set({ [chave]: registro });
+      return { ok: true };
+    }
+    if (pedido.tipo === "otc_apurar" && /^[a-f0-9-]{36}$/i.test(pedido.id)) {
+      const chave = O.PREFIXO + pedido.id;
+      const registro = (await local.get(chave))[chave];
+      if (registro?.resultado && registro.resultado === pedido.resultado) return { ok: true };
+      const apurado = O.apurar(registro, pedido.resultado, Date.now());
+      if (!apurado) return { erro: "Aguarde a expiração ou confira se o resultado já foi salvo." };
+      await local.set({ [chave]: apurado });
+      return { ok: true };
+    }
+    return { erro: "Pedido de estudo inválido." };
+  });
+  filaOtc = trabalho.catch(() => {});
+  return trabalho;
+}
 
 async function config() {
   const c = await chrome.storage.local.get(["site", "chave", "ativo", "filtro_versao"]);
@@ -38,7 +85,11 @@ async function velaAoVivo(ativo, candle) {
   return { t: new Date(k[0]).toISOString(), ab: +k[1], max: +k[2], min: +k[3], fe: +k[4], agora: Date.now() };
 }
 
-chrome.runtime.onMessage.addListener((pedido, _remetente, responder) => {
+chrome.runtime.onMessage.addListener((pedido, remetente, responder) => {
+  if (typeof pedido?.tipo === "string" && pedido.tipo.startsWith("otc_")) {
+    pedidoOtc(pedido, remetente).then(responder, () => responder({ erro: "Falha no diário OTC local." }));
+    return true;
+  }
   if (pedido.tipo === "ao_vivo") {
     velaAoVivo(String(pedido.ativo || ""), Number(pedido.candle) || 5).then(responder).catch(() => responder({ erro: "sem conexão com a Binance" }));
     return true;

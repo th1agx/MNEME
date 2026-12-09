@@ -71,6 +71,18 @@
       .scan-detalhe{color:var(--apoio);font-size:11px;margin-top:3px}
       .scan-progresso{display:block;width:100%;height:5px;accent-color:var(--lado);margin-top:5px}
       .scan-duracao[hidden],.scan-progresso[hidden],.scan-detalhe:empty{display:none}
+      .otc-lab{margin-top:8px;border-top:1px solid var(--linha);padding-top:6px}
+      .otc-lab summary{cursor:pointer;color:#d5f2ff}
+      .otc-lab p{margin:5px 0;color:var(--apoio);font-size:11px}
+      .otc-campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+      .otc-lab input,.otc-lab select{display:block;width:100%;box-sizing:border-box;padding:4px;border:1px solid var(--linha);border-radius:4px;
+        background:#172632;color:var(--texto);font:inherit}
+      .otc-candidatos{margin:4px 0}
+      .otc-marcar{width:100%}
+      .otc-pendente,.otc-grupo{margin-top:6px;padding:5px;border:1px solid var(--linha);border-radius:4px;font-size:11px}
+      .otc-apurar{display:flex;align-items:end;gap:5px;margin-top:4px}
+      .otc-apurar label{flex:1;min-width:0}
+      .otc-resumo{margin-top:6px}
     </style>
     <div class="card"><div class="topo"><span class="marca">MNEME</span><span class="controles"><button class="pares" title="escolher paridade">Todas ▾</button><button class="som" title="desativar som" aria-pressed="true">🔔</button><button class="graf" title="leitura no gráfico">📈</button><button class="min" title="minimizar">–</button></span></div>
       <nav class="modo" aria-label="Modo do painel"><button class="sinais-aba" aria-controls="mneme-corpo" aria-pressed="true">Sinais</button>${CORRETORA === "quotex" ? '<button class="scan-toggle" aria-controls="mneme-scan" aria-pressed="false">Scan</button>' : ""}<button class="hist" aria-controls="mneme-corpo" aria-pressed="false">Histórico</button></nav>
@@ -105,12 +117,14 @@
         <div class="scan-leitura"><strong></strong><span class="scan-duracao" hidden></span></div>
         <div class="scan-detalhe"></div>
         <progress class="scan-progresso" max="100" aria-label="Cobertura do corpo anterior" hidden></progress>
-      </div>`;
+      </div><details class="otc-lab"></details>`;
     const periodo = painel.querySelector(".scan-periodo");
     const botao = painel.querySelector(".scan-rodar"), resultado = painel.querySelector(".scan-resultado");
     const titulo = resultado.querySelector("strong"), duracao = resultado.querySelector(".scan-duracao");
     const detalhe = resultado.querySelector(".scan-detalhe"), progresso = resultado.querySelector("progress");
     const emDemo = () => /(?:^|\/)demo-trade(?:\/|$)/.test(location.pathname);
+    const laboratorio = painel.querySelector(".otc-lab");
+    const otc = globalThis.MnemeOtcPainel.montar(laboratorio, { periodo, emDemo, invalidar: limpar, mostrar, esc });
     let leitura = 0, validade, encerrarAnimacao;
 
     function mostrar(texto, { mensagem = "", lado = 0, segundos = 0, cobertura } = {}) {
@@ -126,6 +140,7 @@
     function limpar() {
       leitura++;
       clearTimeout(validade);
+      otc.limpar();
       encerrarAnimacao?.();
       encerrarAnimacao = undefined;
       botao.disabled = !periodo.value || !emDemo();
@@ -154,10 +169,17 @@
         }
         encerrarAnimacao = globalThis.MnemeTela.animarScan();
         if (!velas?.length) { mostrar("Gráfico ilegível", { mensagem: "Abra a visualização de velas." }); return; }
-        const r = globalThis.MnemeVisao.scanEngolfo(velas, segundos);
+        const r = laboratorio.open ? otc.ler(velas, segundos) : globalThis.MnemeVisao.scanEngolfo(velas, segundos);
         if (r.estado === "poucas_velas") { mostrar("Poucas velas visíveis", { mensagem: `${velas.length} de ${r.necessarias} velas. Diminua o zoom do gráfico.` }); return; }
         if (r.estado === "lacuna") { mostrar("Leitura com lacunas", { mensagem: "Amplie um pouco as velas mantendo 5 min visíveis." }); return; }
         if (r.estado === "periodo_invalido") { mostrar("Selecione o período do gráfico."); return; }
+        if (laboratorio.open) {
+          validade = setTimeout(() => {
+            otc.limpar();
+            mostrar("Leitura expirou", { mensagem: "Clique em Scan para atualizar." });
+          }, globalThis.MnemeOtc.VALIDADE_MS);
+          return;
+        }
         const contexto = `Estrutura visual: ${r.estrutura}`;
         if (r.estado === "sem_engolfo") { mostrar("Sem entrada", { mensagem: `Sem engolfo visível · ${contexto}` }); return; }
         if (r.expiracaoDemo) {
