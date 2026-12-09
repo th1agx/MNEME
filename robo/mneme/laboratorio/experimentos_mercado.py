@@ -26,6 +26,7 @@ class HipoteseMercado:
     rivais: tuple[str, ...]
     medida: str
     uso_se_confirmar: str
+    registrada_em: datetime = REGISTRADAS_EM
 
 
 HIPOTESES = (
@@ -45,6 +46,11 @@ HIPOTESES = (
                     "O ganho incremental de AUC tem intervalo acima de zero e se mantém na área selada.",
                     ("regime", "causalidade_invertida", "acaso", "selecao"), "Comparação pareada de famílias de atributos em cripto.",
                     "Contexto do modelo em sombra; nunca sinal sozinho."),
+    HipoteseMercado("FX-R2", "Tendência M15, tendência H1 e consenso de força do USD reduzem sinais Forex M5 frágeis.",
+                    "A carteira desafiante supera o baseline em expectativa líquida, em cada metade do período novo e sem concentrar o resultado em um par.",
+                    ("acaso", "regime", "selecao", "olhar_o_futuro", "artefato_de_dado", "custo"),
+                    "EURUSD, GBPUSD e USDJPY M5; dados recebidos, payout de referência, walk-forward, placebo e área selada posterior ao registro.",
+                    "Desafiante em sombra; nunca promoção automática.", datetime(2026, 12, 9, 2, 15, tzinfo=timezone.utc)),
 )
 
 
@@ -56,10 +62,12 @@ def registrar(registro: Registro) -> int:
         nome = f"hipótese {h.codigo}"
         if nome in existentes:
             continue
+        resultado = asdict(h)
+        resultado["registrada_em"] = h.registrada_em.isoformat()
         registro.anotar("candidatos_mercado", nome,
-                        {"registradas_em": REGISTRADAS_EM.isoformat(), "so_dados_depois_de": REGISTRADAS_EM.isoformat()},
-                        "sem-dados", {**asdict(h), "natureza": "hipotese", "situacao": "registrada, aguardando medição"},
-                        quando=REGISTRADAS_EM)
+                        {"registradas_em": h.registrada_em.isoformat(), "so_dados_depois_de": h.registrada_em.isoformat()},
+                        "sem-dados", {**resultado, "natureza": "hipotese", "situacao": "registrada, aguardando medição"},
+                        quando=h.registrada_em)
         novas += 1
     return novas
 

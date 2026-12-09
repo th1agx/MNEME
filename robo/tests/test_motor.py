@@ -349,6 +349,14 @@ def test_recusa_vira_sombra_e_tambem_e_apurada(tmp_path):
     assert [p["tipo"] for p in diario.placar()] == ["sombra"] and diario.placar()[0]["operacoes"] == 1
 
 
+def test_motor_entrega_velas_m1_para_o_desafiante_forex(tmp_path):
+    e = Estrategia("forex", "EURUSD", 5, 5, FIXA)
+    v = _velas(6000).iloc[:5995]
+    motor, _diario, _relogio = _montar(tmp_path, [e], v, v.index[-1].to_pydatetime() + timedelta(minutes=1))
+
+    assert motor.sombras_forex.velas_m1 is motor.velas
+
+
 def test_sombra_nao_pesa_no_risco(tmp_path):
     d = Diario(tmp_path / "d.db")
     _registrar(d, "a", "sombra")

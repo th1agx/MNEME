@@ -35,6 +35,73 @@ def classificar_dolar(ativo: str, direcao: int) -> str:
     return "USD alta" if alta else "USD baixa"
 
 
+def _m15_fechadas(velas_m1: pd.DataFrame, entrada: pd.Timestamp) -> pd.DataFrame:
+    """Agrega apenas M1 já fechadas e recebidas quando a decisão foi tomada."""
+    obrigatorias = {"abertura", "maxima", "minima", "fechamento", "recebido_em"}
+    if velas_m1.empty or not obrigatorias.issubset(velas_m1.columns):
+        return pd.DataFrame()
+    instante = pd.Timestamp(entrada)
+    v = velas_m1.copy().sort_index()
+    recebido = pd.to_datetime(v["recebido_em"], utc=True)
+    v = v[(v.index + pd.Timedelta(minutes=1) <= instante) & (recebido <= instante)]
+    if v.empty:
+        return pd.DataFrame()
+    grupos = v.resample("15min", label="left", closed="left")
+    m15 = grupos.agg({"abertura": "first", "maxima": "max", "minima": "min", "fechamento": "last"})
+    completos = grupos["fechamento"].count().eq(15)
+    return m15.loc[completos & (m15.index + pd.Timedelta(minutes=15) <= instante)].dropna()
+
+
+def avaliar_regime_m15(velas_m1: pd.DataFrame, entrada: pd.Timestamp) -> dict:
+    """Classifica uma tendência M15 utilizável, sem consultar velas futuras.
+
+    O experimento só admite tendência com EMA 9/21 alinhada e volatilidade ATR
+    entre os percentis 15 e 85 da própria janela recente. Fora disso é veto,
+    não uma previsão.
+    """
+    m15 = _m15_fechadas(velas_m1, entrada)
+    if len(m15) < 22:
+        return {"direcao": 0, "motivo": f"M15 exige 22 candles fechados; há {len(m15)}"}
+    fechamento = m15["fechamento"].astype(float)
+    ema9 = fechamento.ewm(span=9, adjust=False, min_periods=9).mean()
+    ema21 = fechamento.ewm(span=21, adjust=False, min_periods=21).mean()
+    anterior = fechamento.shift()
+    tr = pd.concat([(m15["maxima"] - m15["minima"]), (m15["maxima"] - anterior).abs(),
+                    (m15["minima"] - anterior).abs()], axis=1).max(axis=1)
+    atr = tr.rolling(14, min_periods=14).mean()
+    janela_atr = atr.dropna().tail(48)
+    if len(janela_atr) < 8 or pd.isna(ema21.iloc[-1]) or pd.isna(atr.iloc[-1]):
+        return {"direcao": 0, "motivo": "M15 sem histórico suficiente para regime"}
+    percentil = float(janela_atr.rank(pct=True).iloc[-1])
+    if not 0.15 <= percentil <= 0.85:
+        return {"direcao": 0, "motivo": "volatilidade M15 fora da faixa intermediária", "atr_percentil": percentil}
+    alta = fechamento.iloc[-1] > ema21.iloc[-1] and ema9.iloc[-1] > ema21.iloc[-1] and ema21.iloc[-1] > ema21.iloc[-2]
+    baixa = fechamento.iloc[-1] < ema21.iloc[-1] and ema9.iloc[-1] < ema21.iloc[-1] and ema21.iloc[-1] < ema21.iloc[-2]
+    direcao = 1 if alta else -1 if baixa else 0
+    return {"direcao": direcao, "motivo": "" if direcao else "M15 sem tendência alinhada", "atr_percentil": percentil}
+
+
+def consenso_usd_m15(velas_por_par: dict[str, pd.DataFrame], entrada: pd.Timestamp) -> dict:
+    """Força relativa do USD nos três pares, usando três M15 já fechadas.
+
+    EURUSD e GBPUSD caindo favorecem USD; USDJPY subindo favorece USD. Dois
+    votos são o mínimo para formar consenso; um par sozinho fica neutro.
+    """
+    votos: list[int] = []
+    for ativo in sorted(PARES):
+        m15 = _m15_fechadas(velas_por_par.get(ativo, pd.DataFrame()), entrada)
+        if len(m15) < 4:
+            continue
+        retorno = float(m15["fechamento"].iloc[-1] / m15["fechamento"].iloc[-4] - 1)
+        if retorno == 0:
+            continue
+        lado_par = 1 if retorno > 0 else -1
+        votos.append(lado_par if ativo == "USDJPY" else -lado_par)
+    alta, baixa = votos.count(1), votos.count(-1)
+    direcao = "USD alta" if alta >= 2 and alta > baixa else "USD baixa" if baixa >= 2 and baixa > alta else "neutra"
+    return {"direcao_usd": direcao, "votos": max(alta, baixa), "pares": len(votos)}
+
+
 def avaliar_tendencia_h1(h1: pd.DataFrame, entrada: pd.Timestamp, ema_periodo: int = 50) -> dict:
     """Calcula a EMA em candles H1 nativos, fechados e recebidos até a entrada."""
     if ema_periodo != 50:
@@ -93,13 +160,14 @@ def _brt(valor: str | None) -> str:
 
 
 class CarteirasSombraForex:
-    """Registra dois resultados por sinal e apura ambos com a mesma fonte de preços."""
+    """Compara baseline, H1 e um desafiante de regime, sem enviar ordens."""
 
-    def __init__(self, diario, velas_h1, limite_exposicao_usd: int = 1):
+    def __init__(self, diario, velas_h1, limite_exposicao_usd: int = 1, velas_m1=None):
         if limite_exposicao_usd < 1:
             raise ValueError("O limite de exposição USD deve ser pelo menos 1.")
         self.diario = diario
         self.velas_h1 = velas_h1
+        self.velas_m1 = velas_m1
         self.limite_exposicao_usd = limite_exposicao_usd
         diario.con.execute("""CREATE TABLE IF NOT EXISTS sinais_forex_sombra (
             chave TEXT NOT NULL, carteira TEXT NOT NULL, ativo TEXT NOT NULL, timeframe INTEGER NOT NULL,
@@ -113,7 +181,7 @@ class CarteirasSombraForex:
         diario.con.execute("CREATE INDEX IF NOT EXISTS sombra_forex_abertas ON sinais_forex_sombra (situacao, ativo, entrada_em)")
         diario.con.commit()
 
-    def registrar(self, *, sinal: dict, direcao: int, indicadores: dict) -> None:
+    def registrar(self, *, sinal: dict, direcao: int, indicadores: dict, vetos_calendario: tuple[str, ...] = ()) -> None:
         ativo = str(sinal["ativo"])
         if ativo not in PARES or sinal.get("candle") != 5 or sinal.get("expiracao_min") != 5:
             return
@@ -139,6 +207,29 @@ class CarteirasSombraForex:
         elif aberta >= self.limite_exposicao_usd:
             motivo = "Limite de exposição na mesma direção do USD"
         filtro = "bloqueada" if motivo else "executada"
+        motivo_regime = " | ".join(str(veto) for veto in vetos_calendario if str(veto).strip()) or motivo
+        if not motivo_regime and self.velas_m1 is None:
+            motivo_regime = "velas M1 indisponíveis para o desafiante"
+        pares_m1 = {}
+        if not motivo_regime:
+            try:
+                pares_m1 = {par: self.velas_m1.ler(par, como_de=entrada.to_pydatetime()) for par in PARES}
+                regime = avaliar_regime_m15(pares_m1[ativo], entrada)
+                consenso = consenso_usd_m15(pares_m1, entrada)
+            except (OSError, ValueError, KeyError):
+                motivo_regime = "dados M1 indisponíveis para o desafiante"
+            else:
+                if int(regime["direcao"]) != direcao:
+                    motivo_regime = str(regime["motivo"] or "M15 não confirma a direção")
+                elif consenso["direcao_usd"] != usd:
+                    motivo_regime = f"consenso M15: {consenso['direcao_usd']} ({consenso['votos']}/{consenso['pares']})"
+        if not motivo_regime:
+            aberta_regime = self.diario.con.execute(
+                "SELECT COUNT(*) FROM sinais_forex_sombra WHERE carteira = 'sombra_regime_consenso' AND filtro = 'executada' AND direcao_usd = ? AND entrada_em <= ? AND expira_em > ?",
+                (usd, entrada.isoformat(), entrada.isoformat())).fetchone()[0]
+            if aberta_regime >= self.limite_exposicao_usd:
+                motivo_regime = "Limite de exposição na mesma direção do USD"
+        filtro_regime = "bloqueada" if motivo_regime else "executada"
         indicadores_entrada = {**indicadores, "H1 candle utilizado": leitura.get("candle_h1"),
                                "H1 recebido em": leitura.get("recebido_em"), "Fechamento H1": leitura.get("fechamento"),
                                "EMA H1": leitura.get("ema")}
@@ -146,7 +237,8 @@ class CarteirasSombraForex:
                   float(sinal["payout"]), leitura["tendencia"], leitura.get("preco_vs_ema_pct"),
                   leitura.get("inclinacao_ema_pct"), _indicadores_json(indicadores_entrada),
                   int(aberta), int(inverteu))
-        for carteira, estado_filtro, razao in (("sombra_atual", "executada", ""), ("sombra_filtro", filtro, motivo)):
+        for carteira, estado_filtro, razao in (("sombra_atual", "executada", ""), ("sombra_filtro", filtro, motivo),
+                                                ("sombra_regime_consenso", filtro_regime, motivo_regime)):
             self.diario.con.execute("""INSERT OR IGNORE INTO sinais_forex_sombra
                 (chave, carteira, ativo, timeframe, modalidade, direcao, direcao_usd, entrada_em, expira_em, payout,
                  tendencia_h1, preco_vs_ema_pct, inclinacao_ema_pct, indicadores, exposicao_usd, inverteu_60m, filtro, motivo_bloqueio)
@@ -248,11 +340,11 @@ def relatorio_csv(caminho: Path | str) -> dict:
         carteira = r.get("Carteira", "").strip()
         if carteira == "sombra":
             carteira = "sombra_atual"
-        if carteira not in {"sombra_atual", "sombra_filtro"}:
+        if carteira not in {"sombra_atual", "sombra_filtro", "sombra_regime_consenso"}:
             continue
         carteiras.setdefault(carteira, []).append(r)
     saida = {"carteiras": {}, "aviso_nao_conclusivo": False}
-    for carteira in ("sombra_atual", "sombra_filtro"):
+    for carteira in ("sombra_atual", "sombra_filtro", "sombra_regime_consenso"):
         todas = carteiras.get(carteira, [])
         bloqueadas = sum(str(r.get("Filtro", "")).casefold() == "bloqueada" for r in todas)
         linhas = [r for r in todas if str(r.get("Filtro", "executada")).casefold() != "bloqueada"]

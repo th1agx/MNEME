@@ -162,5 +162,11 @@
     })];
   }
 
-  globalThis.MnemeLogica = { fase, escolher, contagem, payout, corretora, somLigado, chamadaTeste, chaveEstrutura, paresDoMenu, limites, escala, resumo, espera, linhasHistorico };
+  /** Reaplica a posição de leitura depois que o HUD troca o seu HTML. */
+  function restaurarRolagem(posicao, alvo) {
+    if (!alvo || !Number.isFinite(posicao)) return;
+    alvo.scrollTop = Math.max(0, posicao);
+  }
+
+  globalThis.MnemeLogica = { fase, escolher, contagem, payout, corretora, somLigado, chamadaTeste, chaveEstrutura, paresDoMenu, limites, escala, resumo, espera, linhasHistorico, restaurarRolagem };
 })();

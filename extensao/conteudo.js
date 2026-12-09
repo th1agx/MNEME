@@ -250,18 +250,30 @@
     return `<div class="forex-sombra"><div class="rotulo">FOREX · SINAIS DO MOTOR EM SIMULAÇÃO</div>${linhas}</div>`;
   }
 
+  // O HUD atualiza várias vezes por minuto. Guardamos a leitura da pessoa antes de
+  // trocar o HTML, pois um elemento novo começa sempre no topo.
+  function atualizarCorpo(html) {
+    const rolagemDoCorpo = corpo.scrollTop;
+    const rolagemDoForex = raiz.querySelector(".forex-sombra")?.scrollTop;
+    const rolagemDoHistorico = raiz.querySelector(".historico")?.scrollTop;
+    corpo.innerHTML = html;
+    L.restaurarRolagem(rolagemDoCorpo, corpo);
+    L.restaurarRolagem(rolagemDoForex, raiz.querySelector(".forex-sombra"));
+    L.restaurarRolagem(rolagemDoHistorico, raiz.querySelector(".historico"));
+  }
+
   function desenhar() {
     const agora = Date.now() + desvio;
     if (historicoAberto) {
       const linhas = historico ? L.linhasHistorico(historico) : [];
-      corpo.innerHTML = `<div class="grande neutro">histórico</div><div class="msg">${esc(erroHistorico || "taxa: ganhos ÷ (ganhos + perdas); empates ficam fora")}</div><div class="historico">${linhas.map((linha) => `<div class="msg">${esc(linha)}</div>`).join("")}</div>${painelForexSombra(forexSombra)}`;
+      atualizarCorpo(`<div class="grande neutro">histórico</div><div class="msg">${esc(erroHistorico || "taxa: ganhos ÷ (ganhos + perdas); empates ficam fora")}</div><div class="historico">${linhas.map((linha) => `<div class="msg">${esc(linha)}</div>`).join("")}</div>${painelForexSombra(forexSombra)}`);
       return;
     }
     const atual = L.escolher(sinais, agora);
     const testeAtual = L.escolher(testes, agora);
     const estudoAtual = L.escolher(estudos, agora);
     if (!atual && testeAtual) {
-      corpo.innerHTML = blocoTeste(testeAtual, agora, true) + painelEstudo(estudoAtual, estudosMonitorados, agora) + painelForexSombra(forexSombra);
+      atualizarCorpo(blocoTeste(testeAtual, agora, true) + painelEstudo(estudoAtual, estudosMonitorados, agora) + painelForexSombra(forexSombra));
       const validar = raiz.querySelector(".validar"), ignorar = raiz.querySelector(".ignorar");
       if (validar) validar.onclick = () => registrar(testeAtual.sinal, true, ".acoes-teste input");
       if (ignorar) ignorar.onclick = () => registrar(testeAtual.sinal, false, ".acoes-teste input");
@@ -269,9 +281,9 @@
     }
     if (!atual) {
       const extra = erro ? [] : L.espera(ultimo, dia, agora, bloqueios);
-      corpo.innerHTML = `<div class="grande neutro">aguardando</div><div class="msg">${esc(erro || "sem recomendação aprovada agora")}</div>` +
-        extra.map((x) => `<div class="msg" style="color:#cfd6e0;margin-top:6px">${esc(x)}</div>`).join("");
-      corpo.innerHTML += blocoTeste(testeAtual, agora) + painelEstudo(estudoAtual, estudosMonitorados, agora) + painelForexSombra(forexSombra);
+      atualizarCorpo(`<div class="grande neutro">aguardando</div><div class="msg">${esc(erro || "sem recomendação aprovada agora")}</div>` +
+        extra.map((x) => `<div class="msg" style="color:#cfd6e0;margin-top:6px">${esc(x)}</div>`).join("") +
+        blocoTeste(testeAtual, agora) + painelEstudo(estudoAtual, estudosMonitorados, agora) + painelForexSombra(forexSombra));
       const validar = raiz.querySelector(".validar"), ignorar = raiz.querySelector(".ignorar");
       if (validar && testeAtual) validar.onclick = () => registrar(testeAtual.sinal, true, ".acoes-teste input");
       if (ignorar && testeAtual) ignorar.onclick = () => registrar(testeAtual.sinal, false, ".acoes-teste input");
@@ -297,9 +309,9 @@
       const tempo = fase === "preparar" || fase === "andamento" ? `<div class="tempo">${L.contagem(sinal, fase, agora)}</div>` : "";
     const pedir = !observacao && (fase === "entrar" || fase === "andamento") && !respondidos.has(sinal.id)
       ? `<div class="acoes"><input placeholder="payout %" inputmode="decimal"><button class="sim">entrei</button><button class="nao">não</button></div>` : "";
-    corpo.innerHTML = `<div class="linha"><span>${esc(sinal.ativo)} · ${esc(sinal.tempo_grafico || "?")}</span><span>${titulo}</span></div>${meio}
+    atualizarCorpo(`<div class="linha"><span>${esc(sinal.ativo)} · ${esc(sinal.tempo_grafico || "?")}</span><span>${titulo}</span></div>${meio}
         <div class="linha"><span>expiração ${esc(sinal.expiracao_min)} min</span><span>entrada ${new Date(sinal.entrada_em).toLocaleTimeString().slice(0, 5)}</span></div>
-        ${tempo}${pedir}${observacao ? '<div class="msg">Estudo ativo — não operar.</div>' : experimental ? '<div class="msg">Sugestão para operação manual — valide antes de entrar.</div>' : ""}<div class="msg">${esc(sinal.cenario)}</div>${painelEstudo(estudoAtual, estudosMonitorados, agora)}${painelForexSombra(forexSombra)}`;
+        ${tempo}${pedir}${observacao ? '<div class="msg">Estudo ativo — não operar.</div>' : experimental ? '<div class="msg">Sugestão para operação manual — valide antes de entrar.</div>' : ""}<div class="msg">${esc(sinal.cenario)}</div>${painelEstudo(estudoAtual, estudosMonitorados, agora)}${painelForexSombra(forexSombra)}`);
     const sim = raiz.querySelector(".sim"), nao = raiz.querySelector(".nao");
     if (sim) sim.onclick = () => registrar(sinal, true);
     if (nao) nao.onclick = () => registrar(sinal, false);

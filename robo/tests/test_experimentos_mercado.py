@@ -67,12 +67,20 @@ def test_funding_so_fica_disponivel_quando_e_recebido():
     assert x.loc[v.index[120], "d_funding"] == 0.001
 
 
-def test_quatro_hipoteses_ficam_registradas_antes_da_medicao(tmp_path):
+def test_cinco_hipoteses_ficam_registradas_antes_da_medicao(tmp_path):
     from mneme.laboratorio.experimentos_mercado import HIPOTESES, registrar
 
     registro = Registro(tmp_path / "experimentos.jsonl", commit="teste")
-    assert registrar(registro) == 4
+    assert registrar(registro) == 5
     assert registrar(registro) == 0
     linhas = registro.todos("candidatos_mercado")
-    assert len(linhas) == 4
+    assert len(linhas) == 5
     assert all(l["resultado"]["situacao"] == "registrada, aguardando medição" for l in linhas)
+
+
+def test_desafiante_de_regime_e_consenso_so_mede_dados_novos():
+    from mneme.laboratorio.experimentos_mercado import HIPOTESES
+
+    desafiante = next(h for h in HIPOTESES if h.codigo == "FX-R2")
+    assert desafiante.registrada_em == datetime(2026, 12, 9, 2, 15, tzinfo=timezone.utc)
+    assert "consenso" in desafiante.enunciado.lower()

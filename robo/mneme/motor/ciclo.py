@@ -51,7 +51,7 @@ class Motor:
         self.executor = criar_executor(configuracao.modo, diario) if configuracao else None
         self.vistas: set[str] = set()
         self.sombras_forex = (CarteirasSombraForex(diario, ArmazemVelas(raiz, configuracao.sombra_forex.timeframe_min),
-                                                    configuracao.sombra_forex.limite_exposicao_usd)
+                                                    configuracao.sombra_forex.limite_exposicao_usd, velas_m1=self.velas)
                               if configuracao and registrar_sombra_forex else None)
         if self.sombras_forex:
             self.sombras_forex.exportar_csv(self.raiz.parent / "operacao" / "historico_forex_sombra.csv")
@@ -112,7 +112,8 @@ class Motor:
         registro = {"chave": chave, "estrategia": e.nome, "mercado": e.mercado, "ativo": e.ativo, "modalidade": e.modalidade.tipo, "vela": vela, "decidido_em": decidido_em, "latencia_s": (decidido_em - vela - UM_MINUTO).total_seconds(), "direcao": d.direcao, "forca": d.forca,
                     "expectativa": d.expectativa, "evidencia": {k: d.evidencia.get(k) for k in ("operacoes", "acerto", "ic95_dias", "r_bruto")}, "motivo": d.motivo_tecnico, "contexto": d.contexto, "sinal": como_dicionario(sinal)}
         if self.sombras_forex:
-            self.sombras_forex.registrar(sinal=como_dicionario(sinal), direcao=d.direcao, indicadores=linha.to_dict())
+            vetos_calendario = tuple(motivo for motivo in bloqueios if str(motivo).startswith("calendário:"))
+            self.sombras_forex.registrar(sinal=como_dicionario(sinal), direcao=d.direcao, indicadores=linha.to_dict(), vetos_calendario=vetos_calendario)
             self.sombras_forex.exportar_csv(self.raiz.parent / "operacao" / "historico_forex_sombra.csv")
         situacao = self.diario.situacao_da_estrategia(e.nome, agora, self.config.banca)
         estado = Estado(kill_switch=self.parar_em.exists(), idade_dados_min=(agora - vela - UM_MINUTO).total_seconds() / 60, chave_repetida=self.diario.conhecida(chave), **situacao)

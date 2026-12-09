@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 type Sinal = { entrada_em: string; expiracao_min: number; resultado: string | null; id: string };
 let L: {
-  fase(s: Sinal, agora: number): string; escolher(s: Sinal[], agora: number): { sinal: Sinal; fase: string } | null;
+  fase(s: Sinal, agora: number): string; escolher(s: Sinal[], agora: number): { sinal: Sinal; fase: string } | null; restaurarRolagem(posicao: number | undefined, alvo: { scrollTop: number } | null): void;
   contagem(s: Sinal, f: string, agora: number): string; payout(t: string): number | null; corretora(h: string): string; somLigado(valor: unknown): boolean; chaveEstrutura(leitura: unknown): string; paresDoMenu(pares: unknown[]): { ativo: string; tempo_grafico: string }[]; chamadaTeste(s: { direcao: string }, fase: string): { titulo: string; direcao: string; instrucao: string }; linhasHistorico(historico: unknown): string[];
 };
 
@@ -91,6 +91,13 @@ describe("card da extensão", () => {
     expect(L.linhasHistorico({ resumo: { testes_demo: { sinais: 3, ganhos: 1, perdas: 1, expectativa: -0.05 }, recomendacoes_paper: { sinais: 0, ganhos: 0, perdas: 0, expectativa: null } },
       grupos: [{ ativo: "EURUSD", hora_brasilia: 10, categoria: "testes_demo", ganhos: 1, perdas: 1, expectativa: -0.05, payout_medio: 0.85, ponto_equilibrio: 1 / 1.85 }] }))
       .toEqual(["TESTES DEMO · 1/1 · 50,0% · exp. -5,0%", "RECOMENDAÇÕES PAPER · nenhuma", "EURUSD · 10h · teste demo · 1/1 · 50,0% · exp. -5,0% · equilíbrio 54,1%"]);
+  });
+
+  it("restaura a posição de leitura após o painel ser redesenhado", () => {
+    const lista = { scrollTop: 0 };
+    L.restaurarRolagem(86, lista);
+    expect(lista.scrollTop).toBe(86);
+    expect(() => L.restaurarRolagem(undefined, null)).not.toThrow();
   });
 });
 
