@@ -37,4 +37,6 @@ Abra o gráfico de velas no ponto ao vivo. Na aba **Scan** do card, informe o pe
 
 O Scan lê a imagem do gráfico aberto na Quotex sem túnel. Enquanto a vela aberta ainda está entrando no corpo anterior, mostra **em formação** e o percentual coberto. Quando já o cobriu, exibe **Compra** ou **Venda** e a expiração experimental, que dura uma vela a partir da entrada manual. Por exemplo, em um gráfico de 10 s, a sugestão é de 10 s. O horizonte é uma regra fixa do teste demo. A leitura pode mudar antes do fechamento; escaneie de novo para atualizar.
 
+A cada captura, um feixe azul passa sobre o gráfico. Com movimento reduzido ativado, aparece apenas um contorno breve. O efeito deixa os controles da corretora acessíveis.
+
 Pela imagem, a extensão não verifica o período, a idade da cotação nem se a corretora oferece a expiração escolhida. O Scan não envia ordens, não apura o resultado do teste e não entra no placar do motor.

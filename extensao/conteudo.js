@@ -111,7 +111,7 @@
     const titulo = resultado.querySelector("strong"), duracao = resultado.querySelector(".scan-duracao");
     const detalhe = resultado.querySelector(".scan-detalhe"), progresso = resultado.querySelector("progress");
     const emDemo = () => /(?:^|\/)demo-trade(?:\/|$)/.test(location.pathname);
-    let leitura = 0, validade;
+    let leitura = 0, validade, encerrarAnimacao;
 
     function mostrar(texto, { mensagem = "", lado = 0, segundos = 0, cobertura } = {}) {
       titulo.textContent = texto;
@@ -126,6 +126,8 @@
     function limpar() {
       leitura++;
       clearTimeout(validade);
+      encerrarAnimacao?.();
+      encerrarAnimacao = undefined;
       botao.disabled = !periodo.value || !emDemo();
       if (!emDemo()) { mostrar("Conta demo", { mensagem: "Abra o gráfico da Quotex em modo demo." }); return; }
       mostrar("Pronto para ler", { mensagem: "Demo · informe o período e deixe o gráfico ao vivo." });
@@ -150,6 +152,7 @@
           mostrar("Leitura desatualizada", { mensagem: "Clique em Scan de novo." });
           return;
         }
+        encerrarAnimacao = globalThis.MnemeTela.animarScan();
         if (!velas?.length) { mostrar("Gráfico ilegível", { mensagem: "Abra a visualização de velas." }); return; }
         const r = globalThis.MnemeVisao.scanEngolfo(velas, segundos);
         if (r.estado === "poucas_velas") { mostrar("Poucas velas visíveis", { mensagem: `${velas.length} de ${r.necessarias} velas. Diminua o zoom do gráfico.` }); return; }

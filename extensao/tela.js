@@ -36,6 +36,41 @@
   let ligado = false, timer = null, alvo = null, mostra = null, assinatura = "", inicio = 0, ratio = 2, info = "";
   const grafico = () => document.querySelector("canvas.layer.plot");
 
+  /** Efeito visual separado da leitura. O quadro da corretora continua intacto. */
+  function animarScan() {
+    const c = grafico();
+    if (!c || document.hidden) return () => {};
+    const { left, top, width, height } = c.getBoundingClientRect();
+    if (!width || !height) return () => {};
+
+    const moldura = document.createElement("div");
+    moldura.setAttribute("aria-hidden", "true");
+    moldura.style.cssText = `position:fixed;left:${left}px;top:${top}px;width:${width}px;height:${height}px;
+      z-index:2147483645;pointer-events:none;overflow:hidden;
+      box-shadow:inset 0 0 0 1px #84daff88,inset 0 0 24px #58bde72b;`;
+    document.documentElement.appendChild(moldura);
+    const duracao = 620;
+    let varredura;
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const feixe = document.createElement("div");
+      feixe.style.cssText = "position:absolute;inset:0 auto 0 0;width:72px;transform:translateX(-72px);"
+        + "background:linear-gradient(90deg,transparent,#6ddaff36);border-right:2px solid #a9ebff;"
+        + "box-shadow:8px 0 20px -9px #6ddaff;pointer-events:none;";
+      moldura.appendChild(feixe);
+      varredura = feixe.animate([{ transform: "translateX(-72px)" }, { transform: `translateX(${width}px)` }], duracao);
+    }
+
+    function encerrar() {
+      clearTimeout(fim);
+      varredura?.cancel();
+      moldura.remove();
+      window.removeEventListener("resize", encerrar);
+    }
+    const fim = setTimeout(encerrar, duracao);
+    window.addEventListener("resize", encerrar, { once: true });
+    return encerrar;
+  }
+
   /** Lê apenas o quadro atual. O WebGL pode limpar a imagem depois que a corretora desenha. */
   function capturarVelas() {
     const c = grafico();
@@ -183,5 +218,5 @@
   }
 
   try { chrome.storage.local.get(["tela_ligada"]).then((c) => { if (c.tela_ligada) alternar(true); }); } catch (e) { /* extensão recarregada */ }
-  globalThis.MnemeTela = { alternar, capturarVelas, temGrafico: () => !!grafico() };
+  globalThis.MnemeTela = { alternar, animarScan, capturarVelas, temGrafico: () => !!grafico() };
 })();
