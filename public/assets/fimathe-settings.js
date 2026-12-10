@@ -18,6 +18,7 @@
     ["daily_profit_target_pct", "Parar entradas ao ganhar no dia (%)", "number", 0.00000001, 100],
     ["daily_loss_limit_pct", "Parar entradas ao perder no dia (%)", "number", 0.00000001, 100],
     ["csv_utc_offset_minutes", "Fuso dos horários sem zona (minutos de UTC)", "number", -840, 840, 1, "Ex.: UTC = 0; Brasília = −180. ISO com zona e Unix já identificam o horário."],
+    ["pip_size", "Tamanho do pip no XAUUSD (preço)", "number", 0.00000001, 1e12, "any", "Use a convenção do instrumento. Pips líquidos incluem spread, slippage e comissão simulados."],
   ];
   function read() {
     try { return JSON.parse(localStorage.getItem(key) || "null"); } catch { return null; }
@@ -50,7 +51,7 @@
   }
   function show(config) {
     for (const [k] of fields) form.elements.namedItem(k).value = config?.parameters?.[k] ?? "";
-    message.textContent = valid(config) ? "Regra salva neste navegador. Exporte para usar também pela linha de comando." : "Regra incompleta: somente observação. Preencha todos os campos, inclusive custos.";
+    message.textContent = valid(config) ? "Regra salva neste navegador. Exporte o JSON para iniciar ou atualizar a carteira demo." : "Regra incompleta: somente observação. Preencha os parâmetros, custos e tamanho do pip.";
   }
   function value() {
     return { schema: 1, strategy: "fimathe", symbol: "XAUUSD", parameters: Object.fromEntries(fields.map(([k,,type]) => {
@@ -65,7 +66,7 @@
   });
   document.getElementById("fimatheExport").addEventListener("click", () => {
     const config = value();
-    if (!form.reportValidity() || !valid(config)) { message.textContent = "Complete a regra e confira os limites dos lotes antes de exportar."; return; }
+    if (!form.reportValidity() || !valid(config)) { message.textContent = "Complete a regra, os custos, o tamanho do pip e confira os limites dos lotes antes de exportar."; return; }
     try { localStorage.setItem(key, JSON.stringify(config)); download(config, "mneme-fimathe-config.json"); show(config); }
     catch { message.textContent = "Não foi possível salvar ou exportar a configuração."; }
   });

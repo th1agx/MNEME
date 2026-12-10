@@ -33,14 +33,19 @@ class RegraFimathe:
     daily_profit_target_pct: float
     daily_loss_limit_pct: float
     csv_utc_offset_minutes: int
+    pip_size: float | None = None
 
     @classmethod
     def das_configuracoes(cls, data: dict) -> RegraFimathe | None:
-        if any(data.get(k) is None or data.get(k) == "" for k in cls.__dataclass_fields__):
+        obrigatorios = set(cls.__dataclass_fields__) - {"pip_size"}
+        if any(data.get(k) is None or data.get(k) == "" for k in obrigatorios):
             return None  # Sem configuração completa, só observa.
         values = {}
         for name in cls.__dataclass_fields__:
-            value = data[name]
+            value = data.get(name)
+            if name == "pip_size" and value in (None, ""):
+                values[name] = None  # Compatibilidade com configurações antigas; sem isso não exibe pips.
+                continue
             if name == "marking":
                 if value not in ("wicks", "bodies"):
                     raise ValueError("Marcação deve ser pavios ou corpos.")
@@ -73,6 +78,8 @@ class RegraFimathe:
             raise ValueError("Lotes mínimo, máximo e passo incompatíveis.")
         if min(rule.min_lots, rule.lot_step, rule.contract_size) < 1e-8:
             raise ValueError("Contrato, lote mínimo e passo devem ser pelo menos 0,00000001.")
+        if rule.pip_size is not None and rule.pip_size < 1e-8:
+            raise ValueError("O tamanho do pip deve ser pelo menos 0,00000001.")
         return rule
 
 
@@ -170,8 +177,14 @@ def simular(velas: list[VelaFimathe], regra: RegraFimathe | None, session_timezo
                 bruto = (saida - p["entry"]) * (1 if buy else -1) * p["lots"] * r.contract_size
                 taxas = 2 * r.commission_per_lot * p["lots"]
                 caixa += bruto - taxas / 2
+                lucro_liquido = bruto - taxas
+                pips_movimento = ((saida - p["entry"]) * (1 if buy else -1) / r.pip_size
+                                  if r.pip_size else None)
+                pips_liquidos = (lucro_liquido / (p["lots"] * r.contract_size * r.pip_size)
+                                 if r.pip_size else None)
                 trades.append({**p, "exit": saida, "closed_at": (v.time + delta).isoformat(),
-                               "profit": bruto - taxas, "fees": taxas,
+                               "profit": lucro_liquido, "fees": taxas,
+                               "pips_movement": pips_movimento, "pips_net": pips_liquidos,
                                "reason": "stop_ambiguo" if stop and alvo else "stop" if stop else "alvo"})
                 posicao, encerrou = None, True
         patrimonio = marcar(v.close)
@@ -210,12 +223,17 @@ def simular(velas: list[VelaFimathe], regra: RegraFimathe | None, session_timezo
     lucro = sum(t["profit"] for t in trades)
     positivo = sum(max(t["profit"], 0) for t in trades)
     negativo = -sum(min(t["profit"], 0) for t in trades)
+    pips_com_pip = [t for t in trades if t["pips_net"] is not None]
+    pips_movimento = [t for t in trades if t["pips_movement"] is not None]
     return {"status": "experimental", "mode": "paper", "strategy": "fimathe-experimental-v1",
             "settings": asdict(r), "trades": trades, "position": posicao, "pending_signal": bool(pendente),
             "channel": {"high": canal[0], "low": canal[1]} if canal else None,
             "metrics": {"closed": len(trades), "wins": ganhos, "accuracy_pct": ganhos / len(trades) * 100 if trades else None,
                         "net_profit": lucro, "balance": caixa, "equity": curva[-1]["equity"] if curva else caixa,
                         "profit_factor": positivo / negativo if negativo else None, "max_drawdown_pct": dd,
-                        "expectancy": lucro / len(trades) if trades else None},
+                        "expectancy": lucro / len(trades) if trades else None,
+                        "net_pips": sum(t["pips_net"] for t in pips_com_pip) if pips_com_pip else None,
+                        "movement_pips": sum(t["pips_movement"] for t in pips_movimento) if pips_movimento else None,
+                        "pip_size": r.pip_size},
             "curve": curva, "signals": sinais, "decisions": decisoes, "decision_count": total_decisoes,
             "validation": "Não validada fora da amostra; nenhuma promoção automática para dinheiro real."}

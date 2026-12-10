@@ -134,3 +134,5 @@ uv run python -m mneme.laboratorio fimathe --config dados/fimathe-config.json --
 ```
 
 O teste de posições mantém o stop/alvo, lote e custos da Fimathe, sem substituir sua regra pelas barreiras de ATR dos outros setups. A interface comum está em Treino Bot → Estratégias em avaliação, com importação dos resultados de `dados/laboratorio/`. Não há aba explicativa separada. Continua somente simulada, sem promoção automática para execução ao vivo.
+
+O acompanhamento contínuo de XAUUSD usa o canal Fimathe e a carteira acumulada desde o começo do estudo. O status JSON mostra P&L simulado em USD e pips do ouro; configure `pip_size` em Configurações → Fimathe, conforme a convenção do contrato OANDA, e exporte o JSON atualizado. A regra não usa expiração fixa: entrada após rompimento confirmado, stop no extremo oposto do canal e alvo por risco/retorno configurado.

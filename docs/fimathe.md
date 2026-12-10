@@ -6,6 +6,10 @@ A Fimathe foi integrada a `mneme.setups.SETUPS` e ao laboratório comum de estra
 
 Defina os parâmetros em Configurações → Fimathe e exporte o JSON. Os campos começam vazios; sem configuração completa, a estratégia só observa. A regra só é aplicada ao símbolo declarado no JSON, para impedir o uso de contrato e custos do ouro em BTC/ETH/SOL.
 
+Para o acompanhamento contínuo de `OANDA:XAUUSD` M5, a carteira é simulada e cumulativa desde o início gravado no estado da sessão. A estratégia confirma o rompimento do canal e entra na vela seguinte, com stop no outro extremo do canal, alvo em R, dimensionamento por risco, custos simulados e limites diários. O breakout já dá direção; esta carteira não adiciona um filtro EMA.
+
+O campo `pip_size` define quantas unidades de preço equivalem a um pip no contrato usado. Cada operação registra o movimento de preço em pips e os pips líquidos equivalentes por lote, após spread, slippage e comissão, além do P&L em USD e do saldo. O status JSON da carteira reporta esses valores. Sem `pip_size`, a simulação continua compatível com configurações antigas, mas não informa pips; preencha esse campo e exporte novamente a configuração para registrá-los.
+
 Na pasta `robo`:
 
 ```sh

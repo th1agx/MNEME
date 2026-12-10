@@ -156,11 +156,13 @@ class AcompanhamentoFimathe:
         for trade in resultado["trades"]:
             aberto = {"lado": trade["side"], "aberta_em": trade["opened_at"], "entrada": trade["entry"],
                       "stop": trade["stop"], "alvo": trade["target"], "lotes": trade["lots"],
-                      "risco_planejado": trade["planned_risk"]}
+                      "risco_planejado": trade["planned_risk"], "tamanho_pip": regra.pip_size}
             self._evento(ids, sessao, "operacao_aberta", trade["opened_at"], aberto, agora)
             fechada = {"lado": trade["side"], "aberta_em": trade["opened_at"], "fechada_em": trade["closed_at"],
                        "entrada": trade["entry"], "saida": trade["exit"], "stop": trade["stop"], "alvo": trade["target"],
                        "lotes": trade["lots"], "lucro_liquido": trade["profit"], "custos": trade["fees"],
+                       "tamanho_pip": regra.pip_size, "pips_movimento": trade["pips_movement"],
+                       "pips_liquidos_por_lote": trade["pips_net"],
                        "motivo_saida": trade["reason"]}
             self._evento(ids, sessao, "operacao_fechada", trade["opened_at"], fechada, agora)
 
@@ -169,18 +171,31 @@ class AcompanhamentoFimathe:
             aberto = {"lado": aberta["side"], "aberta_em": aberta["opened_at"], "entrada": aberta["entry"],
                       "stop": aberta["stop"], "alvo": aberta["target"], "lotes": aberta["lots"],
                       "risco_planejado": aberta["planned_risk"],
-                      "lucro_flutuante": round(float(metrics["equity"] - metrics["balance"]), 2)}
+                      "lucro_flutuante": round(float(metrics["equity"] - metrics["balance"]), 2),
+                      "pips_flutuantes_por_lote": (round(float(metrics["equity"] - metrics["balance"])
+                                                          / (aberta["lots"] * regra.contract_size * regra.pip_size), 2)
+                                                    if regra.pip_size else None)}
             self._evento(ids, sessao, "operacao_aberta", aberta["aberta_em"], aberto, agora)
         report = {"status": "simulacao", "ativo": "OANDA:XAUUSD", "tempo": "M5", "fonte": "TradingView OANDA",
                   "inicio": estado["inicio"], "atualizado_em": agora.isoformat(), "velas_lidas": len(velas),
                   "configuracao_sha256": fingerprint, "fechadas": metrics["closed"], "ganhas": metrics["wins"],
                   "perdidas": metrics["closed"] - metrics["wins"], "taxa_acerto_pct": metrics["accuracy_pct"],
+                  "tamanho_pip": regra.pip_size,
+                  "pips_liquidos_por_lote_total": (round(float(metrics["net_pips"]), 2)
+                                                   if metrics["net_pips"] is not None else None),
+                  "pips_movimento_total": (round(float(metrics["movement_pips"]), 2)
+                                           if metrics["movement_pips"] is not None else None),
                   "lucro_liquido": round(float(metrics["net_profit"]), 2), "saldo_simulado": round(float(metrics["balance"]), 2),
                   "patrimonio_simulado": round(float(metrics["equity"]), 2),
                   "rebaixamento_maximo_pct": metrics["max_drawdown_pct"], "canal": resultado["channel"],
                   "sinal_pendente": resultado["pending_signal"], "posicao_aberta": aberta,
                   "ultimas_operacoes": [{"lado": t["side"], "aberta_em": t["opened_at"], "fechada_em": t["closed_at"],
-                                         "lucro_liquido": round(float(t["profit"]), 2), "saida": t["reason"]}
+                                         "lucro_liquido": round(float(t["profit"]), 2),
+                                         "pips_movimento": (round(float(t["pips_movement"]), 2)
+                                                            if t["pips_movement"] is not None else None),
+                                         "pips_liquidos_por_lote": (round(float(t["pips_net"]), 2)
+                                                                    if t["pips_net"] is not None else None),
+                                         "saida": t["reason"]}
                                         for t in resultado["trades"][-20:]],
                   "validacao": "Simulado ao vivo; não é validação histórica nem garantia de lucro."}
         return self._salvar(report, agora)
