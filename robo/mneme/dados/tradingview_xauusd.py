@@ -31,6 +31,9 @@ def validar_lote(payload: dict, agora: datetime) -> pd.DataFrame:
     for item in payload["candles"]:
         if not isinstance(item, dict):
             raise ValueError("Vela inválida.")
+        # A API do Pages não repete ativo e intervalo em cada vela; quando vierem, precisam bater com o lote.
+        if ("symbol" in item and item["symbol"] != "OANDA:XAUUSD") or ("timeframe" in item and str(item["timeframe"]) != "5"):
+            raise ValueError("Vela de outro ativo ou intervalo dentro do lote OANDA:XAUUSD M5.")
         tempo = item.get("time")
         valores = [item.get("open"), item.get("high"), item.get("low"), item.get("close")]
         if (not isinstance(tempo, int) or isinstance(tempo, bool) or tempo < 0 or tempo % INTERVALO_MS

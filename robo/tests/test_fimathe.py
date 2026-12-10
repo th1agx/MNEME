@@ -99,8 +99,15 @@ class TestFimathe(unittest.TestCase):
         precos += [(100, 101, 99, 100)] * 4 + [(100, 104, 99.5, 104), (104, 105, 103, 104), (104, 120, 103, 113)]
         dados = [VelaFimathe(inicio + timedelta(minutes=5 * i), *p) for i, p in enumerate(precos)]
         result = simular(dados, regra, session_timezone=ZoneInfo("Europe/London"))
-        self.assertEqual(result["signals"], [{"time": "2026-11-24T08:25:00+00:00", "side": "buy"}])
-        self.assertEqual(len(result["trades"]), 1)
+        # `VelaFimathe.time` é a ABERTURA da vela, como no OANDA M5 do TradingView e no CSV do MT5. Em 24/11 Londres está
+        # em GMT: a vela das 08:00 já é da sessão. Canal = 08:00 a 08:15 (máx. 104, mín. 99, amplitude 5); gatilho de compra
+        # acima de 109. A vela das 08:35 fecha em 113 e o sinal entra na abertura seguinte, 08:40, que não está nos dados.
+        # Se o pré-mercado contasse, o canal 07:40-07:55 (101/99) daria sinal já na vela das 08:00 (entrada 08:05).
+        # A expectativa antiga (08:25 e 1 operação) só valia lendo `time` como o FECHAMENTO da vela.
+        self.assertEqual(result["signals"], [{"time": "2026-11-24T08:40:00+00:00", "side": "buy"}])
+        self.assertEqual(result["channel"], {"high": 104, "low": 99})
+        self.assertTrue(result["pending_signal"])
+        self.assertEqual(result["trades"], [])
 
     def test_csv_fuso_explicito_mt5_e_iso(self):
         r = replace(REGRA, csv_utc_offset_minutes=-180)

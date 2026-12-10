@@ -39,7 +39,12 @@ class Estrategia:
 
 @dataclass(frozen=True)
 class Limites:
-    """Cada carteira simulada é de uma estratégia, para elas competirem medidas. Sem valor em algum campo, o Risk Engine recusa."""
+    """Cada carteira simulada é de uma estratégia, para elas competirem medidas.
+
+    Os campos de `LIMITES_DE_RISCO` valem para todo mercado: sem valor em algum deles, o Risk Engine recusa qualquer
+    operação. `janela_calendario_min` é a política de calendário dos mercados de `POLITICAS_POR_MERCADO` (hoje, Forex):
+    sem valor, só esses mercados ficam em sombra, com o motivo "calendário: política não configurada".
+    """
     meta_dia_pct: float | None = None
     perda_dia_pct: float | None = None
     max_operacoes_dia: int | None = None
@@ -48,6 +53,31 @@ class Limites:
     drawdown_max_pct: float | None = None
     idade_maxima_dados_min: float | None = None
     janela_calendario_min: int | None = None
+
+
+# Obrigatórios para qualquer aprovação, em qualquer mercado.
+LIMITES_DE_RISCO = ("meta_dia_pct", "perda_dia_pct", "max_operacoes_dia", "max_simultaneas_total", "max_perdas_seguidas", "drawdown_max_pct",
+                    "idade_maxima_dados_min")
+# Políticas que só um mercado consome. Sem valor, as estratégias desse mercado não operam (ficam em sombra com o motivo).
+POLITICAS_POR_MERCADO = {"forex": ("janela_calendario_min",)}
+
+
+def limites_de_risco_vazios(limites: Limites) -> tuple[str, ...]:
+    return tuple(nome for nome in LIMITES_DE_RISCO if getattr(limites, nome) is None)
+
+
+def pendencias_de_configuracao(config: "Configuracao") -> tuple[str, ...]:
+    """O que falta na configuração e o efeito disso, para o motor avisar ao iniciar em vez de recusar em silêncio."""
+    pendencias = []
+    vazios = limites_de_risco_vazios(config.limites)
+    if vazios:
+        pendencias.append(f"limites de risco sem valor ({', '.join(vazios)}): o Risk Engine recusa todas as operações")
+    mercados = {e.mercado for e in config.estrategias}
+    for mercado, campos in POLITICAS_POR_MERCADO.items():
+        faltando = [c for c in campos if getattr(config.limites, c) is None]
+        if mercado in mercados and faltando:
+            pendencias.append(f"política de {mercado} sem valor ({', '.join(faltando)}): as estratégias de {mercado} ficam só em sombra")
+    return tuple(pendencias)
 
 
 @dataclass(frozen=True)

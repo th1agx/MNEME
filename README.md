@@ -5,7 +5,7 @@
 <p align="center">
   <img alt="Python" src="https://img.shields.io/badge/Python-3.12-0ecb81?style=flat-square&labelColor=161a1e">
   <img alt="Machine Learning" src="https://img.shields.io/badge/ML-LightGBM%20%C2%B7%20XGBoost-0ecb81?style=flat-square&labelColor=161a1e">
-  <img alt="LLM local" src="https://img.shields.io/badge/LLM-Ollama%20%C2%B7%20LangGraph%20%C2%B7%20RAG-0ecb81?style=flat-square&labelColor=161a1e">
+  <img alt="LLM local" src="https://img.shields.io/badge/LLM-Ollama%20%C2%B7%20RAG-0ecb81?style=flat-square&labelColor=161a1e">
   <img alt="ARM64" src="https://img.shields.io/badge/infra-ARM64%20%C2%B7%20Docker-848e9c?style=flat-square&labelColor=161a1e">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-Cloudflare-848e9c?style=flat-square&labelColor=161a1e">
 </p>
@@ -65,8 +65,8 @@ flowchart TB
     subgraph Inteligencia[Inteligência]
       ML[Modelos LightGBM e XGBoost]
       LAB[Laboratório: backtest e validação]
-      G[Agentes LangGraph sob demanda]
-      R[(RAG: PostgreSQL + pgvector)]
+      G[Leitura de notícias e pesquisa sob demanda]
+      R[(RAG: SQLite + fastembed)]
       L[LLM local: Ollama]
     end
 
@@ -101,14 +101,18 @@ O sistema tem **dois caminhos separados**. O caminho rápido calcula, decide e p
 | Área | Tecnologias |
 |---|---|
 | **Linguagens** | Python 3.12, TypeScript |
-| **Dados** | pandas, NumPy, PyArrow, Parquet, DuckDB, WebSockets, httpx |
-| **Machine learning** | scikit-learn, LightGBM, XGBoost, MLflow |
-| **IA generativa** | Ollama, modelos Qwen quantizados, LangGraph, RAG, fastembed |
-| **Bancos** | PostgreSQL, pgvector, Cloudflare D1, SQLite |
+| **Dados** | pandas, NumPy, PyArrow, Parquet, WebSockets, httpx |
+| **Machine learning** | scikit-learn, LightGBM, XGBoost; registro próprio de experimentos (JSONL) |
+| **IA generativa** | Ollama, modelos Qwen quantizados, RAG, fastembed |
+| **Bancos** | SQLite (robô), Cloudflare D1 (site) |
 | **Mercados** | Binance, Solana, Jupiter, DexScreener, Quotex |
 | **Infraestrutura** | Docker Compose, Oracle Cloud ARM64, Cloudflare Pages e Workers, GitHub Actions |
 | **Interfaces** | Site com gráficos de mercado, bot do Telegram |
 | **Qualidade** | pytest, Vitest, TA-Lib como referência de cálculo |
+
+A tabela lista só o que o código usa hoje. PostgreSQL, pgvector, DuckDB, MLflow e LangGraph aparecem no [plano de stack](docs/architecture/TECH_STACK.md) e ainda não foram adotados.
+
+**Forex e ouro ao vivo:** moedas vêm do Yahoo (sem volume nem spread). O ouro no motor ainda usa o PAXG da Binance como aproximação; a cotação OANDA:XAUUSD M5 chega pelo TradingView só para a Fimathe.
 
 ## Conceitos aplicados
 
@@ -138,7 +142,7 @@ O sistema tem **dois caminhos separados**. O caminho rápido calcula, decide e p
 
 | | |
 |---:|---|
-| **659** | testes automatizados, 525 no robô em Python e 134 no site e no Worker |
+| **1.296** | testes automatizados, 1.122 no robô em Python e 174 no site e no Worker (10/12/2026) |
 | **~3 milhões** | de velas de 1 minuto armazenadas em 152 MB de Parquet |
 | **0,2 s** | do fechamento da vela até a gravação, em coleta ao vivo |
 | **3e-8** | de erro relativo máximo nos indicadores, comparados ao TA-Lib em dados reais |

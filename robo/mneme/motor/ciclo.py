@@ -156,8 +156,11 @@ class Motor:
         Sem uma política configurada, Forex fica em sombra para não fingir que a
         agenda foi considerada.
         """
-        if e.mercado != "forex" or not moedas_do_par(e.ativo):
+        if e.mercado != "forex":
             return ()
+        if not moedas_do_par(e.ativo):
+            # Par fora da lista de `mneme.forex`: sem as moedas, a agenda não pode ser filtrada. Antes passava sem veto.
+            return (f"calendário: moedas de {e.ativo} desconhecidas",)
         janela = self.config.limites.janela_calendario_min
         if janela is None:
             return ("calendário: política não configurada",)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -17,12 +18,14 @@ from mneme.motor.decisao import decidir_operacao
 from mneme.motor.diario import Diario
 from mneme.motor.execucao import ExecutorPaper, criar_executor
 from mneme.motor.leitor import ler_proxima
-from mneme.motor.modalidades import ComStop, Configuracao, Estrategia, ExpiracaoFixa, Limites, amplitude_media, carregar_configuracao, liquidar_fixa, liquidar_stop
+from mneme.motor.modalidades import (ComStop, Configuracao, Estrategia, ExpiracaoFixa, Limites, amplitude_media, carregar_configuracao, liquidar_fixa, liquidar_stop,
+                                     pendencias_de_configuracao)
 from mneme.motor.risco import Aprovacao, Estado, avaliar
 from mneme.motor.sinal import SinalComStop, SinalExpiracao, criar_sinal, texto_do_sinal
 from mneme.motor.treino import medir_com_stop, treinar_estrategia
 
 INICIO = datetime(2026, 1, 1, tzinfo=timezone.utc)
+# Sem `janela_calendario_min` de propósito: é política do Forex, não limite de risco, e não pode travar os outros mercados.
 LIMITES = Limites(meta_dia_pct=20, perda_dia_pct=10, max_operacoes_dia=5, max_simultaneas_total=3, max_perdas_seguidas=4, drawdown_max_pct=30, idade_maxima_dados_min=3)
 FIXA = ExpiracaoFixa(0.85)
 STOP = ComStop(custo_bps=1, stop_atr=1, alvo_atr=2, vende=True)
@@ -134,6 +137,52 @@ def test_estado_limpo_aprova_com_tamanho_fixo():
 def test_limite_vazio_recusa():
     aprovacao, motivos = avaliar("c", _estado(), Limites(), 1.0)
     assert aprovacao is None and "limite sem valor" in motivos[0]
+
+
+@pytest.mark.parametrize("campo", ["meta_dia_pct", "perda_dia_pct", "max_operacoes_dia", "max_simultaneas_total", "max_perdas_seguidas",
+                                   "drawdown_max_pct", "idade_maxima_dados_min"])
+def test_cada_limite_de_risco_vazio_recusa_e_diz_qual(campo):
+    aprovacao, motivos = avaliar("c", _estado(), replace(LIMITES, **{campo: None}), 1.0)
+    assert aprovacao is None and motivos[0] == f"limite sem valor: {campo}"
+
+
+def test_politica_de_calendario_nao_e_limite_de_risco():
+    """A regressão de 18/11: sem a janela do calendário, o risco recusava tudo, inclusive cripto e ouro."""
+    assert LIMITES.janela_calendario_min is None
+    for limites in (LIMITES, replace(LIMITES, janela_calendario_min=30)):
+        aprovacao, motivos = avaliar("c", _estado(), limites, 1.0)
+        assert aprovacao is not None and motivos == ()
+
+
+def _config(limites, *mercados):
+    estrategias = tuple(Estrategia(m, a, 5, 5, FIXA) for m, a in mercados)
+    return Configuracao("paper", 100.0, 1.0, 10, limites, estrategias)
+
+
+def test_pendencias_avisam_o_que_falta_e_o_efeito():
+    assert pendencias_de_configuracao(_config(LIMITES, ("cripto", "ETHUSDT"))) == ()
+    forex = pendencias_de_configuracao(_config(LIMITES, ("cripto", "ETHUSDT"), ("forex", "EURUSD")))
+    assert len(forex) == 1 and "janela_calendario_min" in forex[0] and "forex ficam só em sombra" in forex[0]
+    assert pendencias_de_configuracao(_config(replace(LIMITES, janela_calendario_min=30), ("forex", "EURUSD"))) == ()
+    risco = pendencias_de_configuracao(_config(replace(LIMITES, drawdown_max_pct=None), ("cripto", "ETHUSDT")))
+    assert len(risco) == 1 and "drawdown_max_pct" in risco[0] and "recusa todas" in risco[0]
+
+
+class _AgendaVazia:
+    def ler(self, *a, **k):
+        return pd.DataFrame(columns=["nome", "moeda", "impacto", "ocorrido_em", "recebido_em"])
+
+
+@pytest.mark.parametrize("mercado,ativo,janela,esperado", [
+    ("cripto", "ETHUSDT", None, ()),
+    ("ouro", "XAUUSD", None, ()),
+    ("forex", "EURUSD", None, ("calendário: política não configurada",)),
+    ("forex", "GBPUSD", 30, ("calendário: moedas de GBPUSD desconhecidas",)),
+    ("forex", "EURUSD", 30, ()),
+])
+def test_calendario_so_vale_para_forex_e_falha_fechado(mercado, ativo, janela, esperado):
+    motor = SimpleNamespace(config=SimpleNamespace(limites=replace(LIMITES, janela_calendario_min=janela)), eventos=_AgendaVazia())
+    assert Motor._bloqueios_calendario(motor, Estrategia(mercado, ativo, 5, 5, FIXA), TEMPO) == esperado
 
 
 @pytest.mark.parametrize("campo,abaixo,no_limite,texto", [
@@ -300,7 +349,10 @@ def _montar(tmp_path, estrategias, v, agora, limites=LIMITES, modelo=None):
     return motor, diario, relogio
 
 
-MODALIDADES = [("cripto", "ETHUSDT", 5, 5, FIXA), ("forex", "EURUSD", 5, 5, FIXA), ("ouro", "XAUUSD", 1, 1, FIXA), ("forex", "GBPUSD", 5, 30, STOP), ("ouro", "XAUUSD", 5, 30, STOP), ("cripto", "BTCUSDT", 15, 15, FIXA)]
+# USDJPY no lugar de GBPUSD: o calendário só filtra pares de `mneme.forex.PARES_MONITORADOS`, e um par fora dela fica em sombra.
+MODALIDADES = [("cripto", "ETHUSDT", 5, 5, FIXA), ("forex", "EURUSD", 5, 5, FIXA), ("ouro", "XAUUSD", 1, 1, FIXA), ("forex", "USDJPY", 5, 30, STOP), ("ouro", "XAUUSD", 5, 30, STOP), ("cripto", "BTCUSDT", 15, 15, FIXA)]
+# Forex só opera com a política de calendário configurada. A agenda do teste é vazia, então nenhum evento veta.
+COM_CALENDARIO = replace(LIMITES, janela_calendario_min=30)
 
 
 @pytest.mark.parametrize("mercado,ativo,candle,expiracao,modalidade", MODALIDADES)
@@ -309,7 +361,7 @@ def test_ponta_a_ponta_de_cada_modalidade(tmp_path, mercado, ativo, candle, expi
     v = _velas(8000)
     corte = 6000 - (6000 % 15) - 1  # a última vela fecha em todos os candles
     agora = v.index[corte].to_pydatetime() + timedelta(minutes=1, seconds=3)
-    motor, diario, relogio = _montar(tmp_path, [e], v.iloc[:corte + 1], agora)
+    motor, diario, relogio = _montar(tmp_path, [e], v.iloc[:corte + 1], agora, limites=COM_CALENDARIO if mercado == "forex" else LIMITES)
     assert motor.ciclo()["operadas"] == 1
     linha = diario.abertas()[0]
     sinal = json.loads(linha["sinal"])
@@ -321,6 +373,21 @@ def test_ponta_a_ponta_de_cada_modalidade(tmp_path, mercado, ativo, candle, expi
     assert diario.abertas() == []
     placar = diario.placar()[0]
     assert placar["operacoes"] == 1 and placar["tipo"] == "operada"
+
+
+@pytest.mark.parametrize("ativo,motivo", [("EURUSD", "calendário: política não configurada"), ("GBPUSD", "calendário: moedas de GBPUSD desconhecidas")])
+def test_forex_sem_calendario_fica_em_sombra_e_diz_por_que(tmp_path, ativo, motivo):
+    """Configuração antiga ou incompleta: o Forex não opera, mas a decisão é gravada e apurada como sombra, com o motivo."""
+    e = Estrategia("forex", ativo, 5, 5, FIXA)
+    v = _velas(8000)
+    corte = 6000 - (6000 % 15) - 1
+    agora = v.index[corte].to_pydatetime() + timedelta(minutes=1, seconds=3)
+    limites = LIMITES if "política" in motivo else COM_CALENDARIO
+    motor, diario, _r = _montar(tmp_path, [e], v.iloc[:corte + 1], agora, limites=limites)
+    resumo = motor.ciclo()
+    assert resumo["operadas"] == 0 and resumo["sombra"] == 1
+    linha = diario.abertas()[0]
+    assert linha["tipo"] == "sombra" and motivo in json.loads(linha["motivos_recusa"])
 
 
 def test_reiniciar_nao_duplica(tmp_path):

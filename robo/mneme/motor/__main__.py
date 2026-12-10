@@ -25,7 +25,7 @@ from ..dados.armazem import ArmazemVelas, agora_utc
 from ..laboratorio.confluencia import SELADO_DESDE
 from .ciclo import Motor
 from .diario import Diario
-from .modalidades import Configuracao, carregar_configuracao
+from .modalidades import Configuracao, carregar_configuracao, pendencias_de_configuracao
 
 log = logging.getLogger("mneme.motor")
 
@@ -121,6 +121,8 @@ def main() -> None:
         servico_leitor(ClienteLLM(os.getenv("MNEME_LLM_MODELO", MODELO_PADRAO), URL_PADRAO), ArmazemEventos(raiz), diario, agora_utc, lambda: parar["sim"], dormir)
         return
     log.info("Motor rodando em modo simulado." if config else "Sem operacao.json: o motor só observa.")
+    for pendencia in pendencias_de_configuracao(config) if config else ():
+        log.warning("Configuração incompleta em %s: %s", dados / "operacao.json", pendencia)
     motor = Motor(raiz, config, diario, pasta_modelos)
     while not parar["sim"]:
         try:

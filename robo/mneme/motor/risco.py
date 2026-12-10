@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, fields
+from dataclasses import dataclass
 
 from ..carteira import LimitesDia, bloqueio_do_dia
-from .modalidades import Limites
+from .modalidades import Limites, limites_de_risco_vazios
 
 _SO_O_RISCO_CRIA = object()
 
@@ -32,8 +32,12 @@ class Aprovacao:
 
 
 def avaliar(chave: str, estado: Estado, limites: Limites, tamanho_fixo: float) -> tuple[Aprovacao | None, tuple[str, ...]]:
-    """Devolve a aprovação ou todos os motivos da recusa. `tamanho_fixo` vem da configuração: não depende do resultado anterior, então não existe martingale."""
-    vazios = [c.name for c in fields(limites) if getattr(limites, c.name) is None]
+    """Devolve a aprovação ou todos os motivos da recusa. `tamanho_fixo` vem da configuração: não depende do resultado anterior, então não existe martingale.
+
+    Só os limites de risco comuns (`LIMITES_DE_RISCO`) são exigidos aqui. A política de calendário do Forex é aplicada no
+    ciclo, por mercado, antes desta função: sem ela, a decisão de Forex já chega com o motivo contra e não é operada.
+    """
+    vazios = limites_de_risco_vazios(limites)
     motivos = [f"limite sem valor: {', '.join(vazios)}"] if vazios else []
     if estado.kill_switch:
         motivos.append("kill switch ligado")

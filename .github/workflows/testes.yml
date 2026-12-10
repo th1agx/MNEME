@@ -1,0 +1,48 @@
+name: Testes
+
+# Roda em toda PR e em todo push na main. Para bloquear o merge com teste vermelho,
+# marque o job "robo-python" como obrigatório na proteção da branch main (configuração do GitHub).
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  robo-python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: robo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: robo/uv.lock
+      - name: Dependências
+        run: uv sync --locked
+      - name: pytest
+        run: uv run python -m pytest -q -p no:cacheprovider
+
+  site-typescript:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # `npm run typecheck` fica de fora até os testes da extensão terem tipos (7 erros em 10/12/2026:
+      # falta .d.ts de extensao/fundo.js e extensao/visao.js, e índices sem checagem em test/extensaoVisao.test.ts).
+      - run: npm test

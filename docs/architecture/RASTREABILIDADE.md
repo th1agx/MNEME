@@ -67,10 +67,12 @@ Estado registrado em 12/11/2026. O que está pendente aqui continua no escopo, c
 | Consultar metodologias | **Não existe** |
 | Notícias e informações externas | Chegam aos modelos como atributos; sem histórico para medir, e **ainda não há decisão** para recebê-las |
 | Avaliar evidências com modelos | Funciona para velas, funding e FOMC |
-| Decision Engine | **Não existe** |
-| Risk Engine | **Não existe**; só limites do robô antigo |
-| Signal Engine | **Não existe**; só dicas do robô antigo |
-| Paper trading dos novos modelos | **Não existe**; o previsor só grava previsões |
+| Decision Engine | **Existe** (`robo/mneme/motor/decisao.py`, desde 06/11): pesos por estratégia, expectativa pontual na modalidade, veto multi-tempo e de calendário para Forex. Sem limite inferior da expectativa nem correção pelo número de estratégias |
+| Risk Engine | **Existe** (`robo/mneme/motor/risco.py`): só ele cria a aprovação; limites diários, perdas seguidas, drawdown, dados velhos, kill switch. Sem exposição agregada por ativo ou correlação. De 18/11 a 10/12/2026 exigia `janela_calendario_min` de todos os mercados (corrigido; ver `docs/revisao-2026-12/`) |
+| Signal Engine | **Existe** (`robo/mneme/motor/sinal.py`); os sinais do motor ainda não vão ao Telegram |
+| Paper trading dos novos modelos | **Existe** no motor (operadas e sombra no diário); o previsor continua só gravando previsões |
+
+Atualizado em 10/12/2026 só nesta tabela; o restante do documento continua com o estado de 12/11/2026.
 
 ## Origem dos resultados
 
@@ -80,7 +82,7 @@ Estado registrado em 12/11/2026. O que está pendente aqui continua no escopo, c
 | Fora da amostra | Modelos com walk-forward, purga e embargo; corte de seleção só com o passado, depois da correção |
 | Área selada (desde 01/08/2026) | **Nenhuma hipótese aberta oficialmente**. Estudos anteriores à criação da área tocaram esses meses. **Exposição em 06/11/2026:** o teste visual no TradingView de "Bollinger fora da banda, ETH, 15 min" mostrou 31/08 a 06/11: 52,75% (288 de 546), abaixo do empate de 54,05% e sem custos. Essa hipótese não tem mais área selada limpa; a prova dela passa a ser a carteira simulada ao vivo. O teste visual mostra só o período recente, então vale para qualquer regra colocada no gráfico |
 | Ao vivo, sem operar | Previsões gravadas desde 05/11/2026; placar funcionando (cerca de 60 por modelo de 15 min), amostra ainda sem valor estatístico |
-| Paper trading dos novos modelos | **Nenhum** |
+| Paper trading dos novos modelos | No motor desde 06/11/2026 (diário na A1, não versionado no repositório) |
 
 ## Medições que mudaram conclusões
 

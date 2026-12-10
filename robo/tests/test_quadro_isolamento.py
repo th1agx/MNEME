@@ -114,5 +114,6 @@ def test_compose_permite_desligar_o_quadro_sem_tocar_no_resto():
     assert "depends_on" not in quadro and "./dados:/dados:ro" in quadro["volumes"]
     for nome, s in servicos.items():
         if nome != "quadro":
-            assert "quadro" not in str(s.get("depends_on", "")) and "profiles" not in s
+            # Outros serviços opcionais têm perfil próprio (tradingview, fimathe desde 07/12); o perfil "sombra" é só do quadro.
+            assert "quadro" not in str(s.get("depends_on", "")) and "sombra" not in s.get("profiles", [])
             assert not any("quadro" in str(v) for v in s.get("volumes", []))
