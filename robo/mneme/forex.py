@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import pandas as pd
 
+from .instrumentos import pares_com_calendario
 
-PARES_MONITORADOS = ("EURUSD", "EURGBP", "USDJPY", "EURJPY")
+
+PARES_MONITORADOS = pares_com_calendario()
 
 
 def moedas_do_par(ativo: str) -> tuple[str, ...]:

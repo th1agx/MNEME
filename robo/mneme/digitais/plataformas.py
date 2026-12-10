@@ -11,11 +11,12 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from ..instrumentos import referencias_de_plataforma
+
 PLATAFORMAS = {"iqoption": "IQ Option", "quotex": "Quotex"}
 
 # Ativo da plataforma → série de referência no armazém do MNEME (Binance para cripto, Dukascopy para moedas e ouro).
-REFERENCIA = {"EURUSD": "EURUSD", "EURGBP": "EURGBP", "USDJPY": "USDJPY", "EURJPY": "EURJPY", "GBPUSD": "GBPUSD", "XAUUSD": "XAUUSD",
-              "BTCUSD": "BTCUSDT", "BTCUSDT": "BTCUSDT", "ETHUSD": "ETHUSDT", "ETHUSDT": "ETHUSDT", "SOLUSD": "SOLUSDT", "SOLUSDT": "SOLUSDT"}
+REFERENCIA = referencias_de_plataforma()
 
 
 @dataclass(frozen=True)

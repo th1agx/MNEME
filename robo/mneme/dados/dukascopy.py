@@ -21,10 +21,11 @@ import pandas as pd
 
 from ..config import PASTA_DADOS
 from .armazem import ArmazemVelas, agora_utc
+from ..instrumentos import escalas_dukascopy
 from .velas import linha, tabela
 
 URL = "https://datafeed.dukascopy.com/datafeed/{par}/{ano}/{mes:02d}/{dia:02d}/BID_candles_min_1.bi5"
-ESCALAS = {"EURUSD": 1e5, "GBPUSD": 1e5, "AUDUSD": 1e5, "NZDUSD": 1e5, "USDCAD": 1e5, "USDCHF": 1e5, "EURGBP": 1e5, "USDJPY": 1e3, "EURJPY": 1e3, "GBPJPY": 1e3, "XAUUSD": 1e3}
+ESCALAS = escalas_dukascopy()  # divisor do preço inteiro do arquivo, por par (catálogo de instrumentos)
 REGISTRO = struct.Struct(">5if")  # segundos no dia, abertura, fechamento, mínima, máxima, volume
 ORIGEM = "dukascopy"
 

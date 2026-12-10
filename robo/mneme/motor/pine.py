@@ -14,6 +14,7 @@ import pandas as pd
 
 from ..config import PASTA_DADOS
 from ..dados.armazem import ArmazemVelas
+from ..instrumentos import ativos_do_pine
 from ..laboratorio.confluencia import SELADO_DESDE, grade_de_sinais
 from .modalidades import Estrategia, ExpiracaoFixa
 from .treino import treinar_estrategia
@@ -21,7 +22,7 @@ from .treino import treinar_estrategia
 # Na mesma ordem das variáveis do script. Cada uma tem a mesma definição de laboratorio/tecnicas.py.
 TECNICAS = ("Bollinger: fora da banda", "rsi_extremo", "MACD: cruzamento", "vela: engolfo", "vela: martelo e estrela", "rompimento")
 CURTOS = ("Bollinger", "RSI", "MACD", "Engolfo", "Martelo/Estrela", "Rompimento")
-ATIVOS = {"XAUUSD": "ouro", "EURUSD": "forex", "GBPUSD": "forex", "USDJPY": "forex", "ETHUSDT": "cripto", "BTCUSDT": "cripto", "SOLUSDT": "cripto"}
+ATIVOS = ativos_do_pine()
 CANDLE, EXPIRACAO, FRACAO, PAYOUT = 5, 5, 0.1, 0.85
 
 

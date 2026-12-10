@@ -22,13 +22,13 @@ import pandas as pd
 
 from ..config import PASTA_DADOS
 from .armazem import ArmazemVelas, agora_utc
+from ..instrumentos import simbolos_yahoo
 from .binance import FonteBinance
 from .velas import linha, tabela
 
 log = logging.getLogger("mneme.forex")
 YAHOO = "https://query1.finance.yahoo.com/v8/finance/chart/{simbolo}"
-MOEDAS = {"EURUSD": "EURUSD=X", "EURGBP": "EURGBP=X", "USDJPY": "USDJPY=X", "EURJPY": "EURJPY=X",
-          "GBPUSD": "GBPUSD=X", "USDCAD": "USDCAD=X"}
+MOEDAS = simbolos_yahoo()  # par → símbolo no Yahoo, na ordem da coleta (catálogo de instrumentos)
 OURO, PROXY_OURO = "XAUUSD", "PAXGUSDT"
 JANELA = timedelta(minutes=30)
 JANELA_H1_INICIAL = timedelta(days=120)
