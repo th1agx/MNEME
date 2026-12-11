@@ -108,6 +108,36 @@ uv run python -m mneme.dados importar-derivativos --meses 24
 uv run python -m mneme.dados resumo-fluxo
 ```
 
+### Binance: conta e execução
+
+`mneme/mercados/adaptadores/binance_conta.py` liga o MNEME à API REST oficial da Binance, em Spot e USDⓈ-M Futures. O MNEME analisa e decide; a Binance só fornece os dados e executa as ordens.
+
+- **Mercado, sem chave:** preço, velas, livro, funding, open interest e regras do par.
+- **Conta, com chave:** saldo, posições e ordens abertas. No ambiente real, use uma chave **só de leitura**.
+- **Ordens:** só no ambiente `demo` (Binance Demo Trading, com dinheiro fictício). No ambiente real, toda escrita é recusada no código, qualquer que seja a chave.
+
+Para conferir a conexão:
+
+```bash
+uv run python -m mneme.mercados.adaptadores.binance_conta BTCUSDT          # real, só leitura
+uv run python -m mneme.mercados.adaptadores.binance_conta BTCUSDT demo     # conta de demonstração
+```
+
+**Modo `demo`:** em `dados/operacao.json`, `"modo": "demo"` faz o motor executar em Futures demo as decisões `com_stop` aprovadas pelo Risk Engine.
+
+- A entrada é a mercado. O stop e o alvo são ordens condicionais que fecham a posição.
+- A quantidade é o risco aprovado (US$) dividido pela distância do stop.
+- A saída por tempo é feita pelo próprio motor a cada ciclo.
+- Se a Binance recusar a entrada, ou se o tamanho ficar abaixo do mínimo do par, a decisão vira sombra com o motivo.
+- Se ela recusar o stop ou o alvo, a posição é fechada na hora.
+
+O diário continua sendo a fonte da apuração. Os ids das ordens ficam no `sinal`.
+
+**Chaves no `.env`, nunca no Git:**
+
+- `BINANCE_DEMO_API_KEY` e `BINANCE_DEMO_API_SECRET`: criadas em demo.binance.com.
+- `BINANCE_API_KEY` e `BINANCE_API_SECRET`: chave real **só de leitura**, opcional.
+
 ## Laboratório
 
 `mneme/laboratorio/` mede estratégias sem vazamento: entrada depois do sinal, custos por modalidade, walk-forward com purga e embargo, correção por múltiplos testes (Holm, Sharpe deflacionado, PBO), placebos e um detector de sinal que olha o futuro. Toda tentativa fica em `dados/laboratorio/experimentos.jsonl`.

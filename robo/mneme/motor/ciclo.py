@@ -60,6 +60,9 @@ class Motor:
         agora = pd.Timestamp(self.relogio())
         self.batimento.parent.mkdir(parents=True, exist_ok=True)
         self.batimento.write_text(agora.isoformat(), encoding="utf-8")
+        acompanhar = getattr(self.executor, "acompanhar", None)
+        if acompanhar:
+            acompanhar(agora)  # executor com corretora (demo): saída por tempo; stop e alvo a corretora executa sozinha
         resumo = {"apuradas": self.apurar(agora), "operadas": 0, "sombra": 0, "sem_oportunidade": 0}
         if self.config is None:
             return resumo  # sem configuração, o robô só observa
