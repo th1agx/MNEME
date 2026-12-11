@@ -22,7 +22,7 @@ import pandas as pd
 
 from ..config import PASTA_DADOS
 from .armazem import ArmazemVelas, agora_utc
-from ..instrumentos import simbolos_yahoo
+from ..instrumentos import sessao_aberta, simbolos_yahoo
 from .binance import FonteBinance
 from .velas import linha, tabela
 
@@ -36,7 +36,10 @@ SEGUNDO_DO_CICLO = 8
 
 
 def velas_yahoo(resposta: dict, agora: datetime, intervalo_min: int = 1) -> pd.DataFrame:
-    """Converte candles nativos da fonte. Vela ainda aberta ou sem fechamento fica de fora."""
+    """Converte candles nativos da fonte. Vela ainda aberta ou sem fechamento fica de fora.
+
+    Máxima e mínima vão como vieram: até 11/12/2026 eram ajustadas aqui (Q3 da auditoria R1). Vela inconsistente vai para a quarentena.
+    """
     r = resposta["chart"]["result"][0]
     q = r["indicators"]["quote"][0]
     linhas = []
@@ -46,16 +49,13 @@ def velas_yahoo(resposta: dict, agora: datetime, intervalo_min: int = 1) -> pd.D
         if None in (o, h, low, c) or ts % duracao_s or ts + duracao_s > agora.timestamp():
             continue
         origem = "yahoo" if intervalo_min == 1 else f"yahoo:{intervalo_min // 60}h"
-        linhas.append(linha(ts * 1000, o, max(h, o, c), min(low, o, c), c, 0.0, 0.0, 0, 0.0, agora, origem))
+        linhas.append(linha(ts * 1000, o, h, low, c, 0.0, 0.0, 0, 0.0, agora, origem))
     return tabela(linhas)
 
 
 def ouro_aberto(t: datetime) -> bool:
-    """Ouro à vista: de domingo 23:00 a sexta 22:00 UTC, com pausa diária das 22:00 às 23:00 UTC (horário de inverno dos EUA)."""
-    dia, hora = t.weekday(), t.hour
-    if dia == 5 or (dia == 6 and hora < 23) or (dia == 4 and hora >= 22):
-        return False
-    return hora != 22
+    """Ouro à vista aberto. Até 11/12/2026 usava o horário de inverno dos EUA o ano todo (Q4 da auditoria R1); agora segue Nova York."""
+    return sessao_aberta("metal_eua", t)
 
 
 class ColetorForex:

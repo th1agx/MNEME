@@ -107,3 +107,16 @@ def test_paxg_e_token_de_cripto_e_e_coletado_no_fim_de_semana(tmp_path):
     c = ColetorForex(armazem, httpx.Client(transport=httpx.MockTransport(lambda p: httpx.Response(200, json=vazio))),
                      BinanceFalsa(), relogio=lambda: sabado, pasta=tmp_path)
     assert c.ciclo()["PAXGUSDT"] > 0
+
+
+def test_yahoo_nao_corrige_vela_inconsistente(tmp_path):
+    """R1.3: máxima abaixo do fechamento não é ajustada; a vela vai para a quarentena, como em toda fonte."""
+    inicio = AGORA.replace(second=0) - timedelta(minutes=3)
+    resposta = resposta_yahoo(inicio, 2)
+    resposta["chart"]["result"][0]["indicators"]["quote"][0]["high"][0] = 1.0  # abaixo da abertura e do fechamento
+    v = velas_yahoo(resposta, AGORA)
+    assert v["maxima"].iloc[0] == 1.0
+
+    armazem = ArmazemVelas(tmp_path)
+    assert armazem.gravar("EURUSD", v, AGORA) == 1
+    assert len((tmp_path / "quarentena" / "EURUSD.jsonl").read_text(encoding="utf-8").splitlines()) == 1
