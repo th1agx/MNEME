@@ -112,7 +112,7 @@ O sistema tem **dois caminhos separados**. O caminho rápido calcula, decide e p
 
 A tabela lista só o que o código usa hoje. PostgreSQL, pgvector, DuckDB, MLflow e LangGraph aparecem no [plano de stack](docs/architecture/TECH_STACK.md) e ainda não foram adotados.
 
-**Forex e ouro ao vivo:** moedas vêm do Yahoo (sem volume nem spread). O ouro no motor ainda usa o PAXG da Binance como aproximação; a cotação OANDA:XAUUSD M5 chega pelo TradingView só para a Fimathe.
+**Forex e ouro ao vivo:** moedas vêm do Yahoo (sem volume nem spread). O motor ainda não tem ouro ao vivo: o PAXG da Binance, que servia de aproximação, é gravado como `PAXGUSDT` desde a R1.2 (11/12/2026). A cotação OANDA:XAUUSD M5 chega pelo TradingView só para a Fimathe.
 
 ## Conceitos aplicados
 

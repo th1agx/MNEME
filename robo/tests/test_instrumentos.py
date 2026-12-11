@@ -58,11 +58,17 @@ def test_moedas_do_par_continua_igual():
     assert moedas_do_par("GBPUSD") == ()  # fora dos pares com calendário
 
 
-def test_ouro_declara_a_aproximacao_do_paxg():
+def test_ouro_nao_tem_fonte_ao_vivo_ate_a_r15():
     ouro = instrumentos.catalogo()["XAUUSD"]
     assert ouro.mercado == "ouro"
-    assert ouro.fontes["ao_vivo"]["simbolo"] == forex_ao_vivo.PROXY_OURO
-    assert "PAXG" in ouro.aproximacao
+    assert "ao_vivo" not in ouro.fontes and ouro.aproximacao == ""
+
+
+def test_paxg_e_instrumento_proprio_de_cripto():
+    paxg = instrumentos.catalogo()["PAXGUSDT"]
+    assert paxg.mercado == "cripto" and paxg.sessao == "24x7"
+    assert paxg.fontes["ao_vivo"] == {"provedor": "binance", "lado": "ultimo", "simbolo": forex_ao_vivo.PAXG}
+    assert paxg.pine is None and paxg.plataformas == ()
 
 
 def test_lado_da_cotacao_e_declarado_em_toda_fonte():

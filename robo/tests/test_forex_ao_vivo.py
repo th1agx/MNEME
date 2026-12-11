@@ -60,7 +60,7 @@ class BinanceFalsa:
                              "volume_cotacao": 8000.0, "volume_comprador": 1.0, "negocios": 3, "recebido_em": pd.Timestamp(agora), "origem": "binance"})
 
 
-def test_ciclo_grava_moedas_e_ouro_com_origem(tmp_path):
+def test_ciclo_grava_moedas_e_paxg_sem_fingir_que_e_ouro(tmp_path):
     inicio = AGORA.replace(second=0) - timedelta(minutes=10)
 
     def responder(pedido: httpx.Request) -> httpx.Response:
@@ -70,9 +70,11 @@ def test_ciclo_grava_moedas_e_ouro_com_origem(tmp_path):
     armazem = ArmazemVelas(tmp_path)
     c = ColetorForex(armazem, httpx.Client(transport=httpx.MockTransport(responder)), BinanceFalsa(), relogio=lambda: AGORA, pasta=tmp_path)
     resumo = c.ciclo()
-    assert resumo["EURUSD"] == 10 and resumo["USDCAD"] == 10 and resumo["XAUUSD"] > 0
-    ouro = armazem.ler("XAUUSD")
-    assert (ouro["origem"] == "binance:PAXGUSDT").all()
+    assert resumo["EURUSD"] == 10 and resumo["USDCAD"] == 10 and resumo["PAXGUSDT"] > 0
+    assert "XAUUSD" not in resumo
+    assert armazem.ler("XAUUSD").empty  # R1.2: o token não é ouro à vista; XAUUSD espera uma fonte real (R1.5)
+    paxg = armazem.ler("PAXGUSDT")
+    assert (paxg["origem"] == "binance:PAXGUSDT").all() and (paxg["lado"] == "ultimo").all()
     assert c.ciclo()["EURUSD"] == 0  # a mesma vela não entra duas vezes
     assert json.loads((tmp_path / "forex.batimento").read_text())["quando"]
 
@@ -94,5 +96,14 @@ def test_mercado_fechado_ainda_bate_o_coracao(tmp_path):
     c = ColetorForex(ArmazemVelas(tmp_path / "nova"), httpx.Client(transport=httpx.MockTransport(lambda p: httpx.Response(200, json=vazio))),
                      BinanceFalsa(), relogio=lambda: sabado)
     assert c.ciclo() == {"EURUSD": 0, "EURUSD_H1": 0, "EURGBP": 0, "EURJPY": 0,
-                         "GBPUSD": 0, "GBPUSD_H1": 0, "USDJPY": 0, "USDJPY_H1": 0, "USDCAD": 0, "XAUUSD": 0}
+                         "GBPUSD": 0, "GBPUSD_H1": 0, "USDJPY": 0, "USDJPY_H1": 0, "USDCAD": 0, "PAXGUSDT": 30}
     assert (tmp_path / "nova" / "forex.batimento").exists()
+
+
+def test_paxg_e_token_de_cripto_e_e_coletado_no_fim_de_semana(tmp_path):
+    sabado = datetime(2026, 11, 14, 12, 0, tzinfo=timezone.utc)
+    vazio = {"chart": {"result": [{"timestamp": [], "indicators": {"quote": [{"open": [], "high": [], "low": [], "close": [], "volume": []}]}}]}}
+    armazem = ArmazemVelas(tmp_path)
+    c = ColetorForex(armazem, httpx.Client(transport=httpx.MockTransport(lambda p: httpx.Response(200, json=vazio))),
+                     BinanceFalsa(), relogio=lambda: sabado, pasta=tmp_path)
+    assert c.ciclo()["PAXGUSDT"] > 0

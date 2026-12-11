@@ -45,7 +45,7 @@ def ler_dia(comprimido: bytes, par: str, dia: date) -> list[dict]:
     linhas = []
     for segundos, abertura, fechamento, minima, maxima, volume in REGISTRO.iter_unpack(bruto):
         if volume > 0:
-            linhas.append(linha((inicio + segundos) * 1000, abertura / escala, maxima / escala, minima / escala, fechamento / escala, float(volume), 0.0, 0, float(volume) / 2, None, ORIGEM))
+            linhas.append(linha((inicio + segundos) * 1000, abertura / escala, maxima / escala, minima / escala, fechamento / escala, float(volume), 0.0, 0, float(volume) / 2, None, ORIGEM, lado="bid"))
     return linhas
 
 

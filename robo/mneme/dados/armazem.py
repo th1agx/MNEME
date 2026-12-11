@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from .velas import COLUNAS, tabela, validar
+from .velas import COLUNAS, com_lado, tabela, validar
 
 
 class ArmazemVelas:
@@ -37,7 +37,7 @@ class ArmazemVelas:
         novas = 0
         for dia, grupo in boas.groupby(boas["abertura_em"].dt.strftime("%Y-%m-%d")):
             caminho = self._arquivo(par, str(dia))
-            existentes = pd.read_parquet(caminho) if caminho.exists() else None
+            existentes = com_lado(pd.read_parquet(caminho)) if caminho.exists() else None
             juntas = grupo if existentes is None else pd.concat([existentes, grupo], ignore_index=True)
             juntas = juntas.drop_duplicates("abertura_em", keep="first").sort_values("abertura_em")
             acrescentadas = len(juntas) - (0 if existentes is None else len(existentes))
@@ -70,7 +70,7 @@ class ArmazemVelas:
                     if (inicio is None or a.stem >= f"{inicio:%Y-%m-%d}") and (fim is None or a.stem <= f"{fim:%Y-%m-%d}")]
         if not arquivos:
             return tabela([]).set_index("abertura_em")
-        velas = pd.concat([pd.read_parquet(a) for a in arquivos], ignore_index=True).set_index("abertura_em").sort_index()
+        velas = pd.concat([com_lado(pd.read_parquet(a)) for a in arquivos], ignore_index=True).set_index("abertura_em").sort_index()
         if inicio is not None:
             velas = velas[velas.index >= pd.Timestamp(inicio)]
         if fim is not None:

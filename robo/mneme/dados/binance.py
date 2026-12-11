@@ -30,7 +30,7 @@ def vela_do_stream(mensagem: str | bytes, agora: datetime) -> tuple[str, dict] |
         k = dados["k"]
         if not k["x"]:
             return None
-        return k["s"], linha(int(k["t"]), k["o"], k["h"], k["l"], k["c"], k["v"], k["q"], int(k["n"]), k["V"], agora, "ws")
+        return k["s"], linha(int(k["t"]), k["o"], k["h"], k["l"], k["c"], k["v"], k["q"], int(k["n"]), k["V"], agora, "ws", lado="ultimo")
     except (KeyError, TypeError, ValueError):
         return None
 
@@ -52,7 +52,7 @@ class FonteBinance:
                 break
             for k in corpo:
                 if pd.Timestamp(k[0], unit="ms", tz="UTC") < minuto_atual:
-                    linhas.append(linha(int(k[0]), k[1], k[2], k[3], k[4], k[5], k[7], int(k[8]), k[9], agora, "rest"))
+                    linhas.append(linha(int(k[0]), k[1], k[2], k[3], k[4], k[5], k[7], int(k[8]), k[9], agora, "rest", lado="ultimo"))
             inicio = int(corpo[-1][0]) + 60_000
         return tabela(linhas)
 
@@ -71,5 +71,5 @@ class FonteBinance:
             abertura = int(c[0])
             # Desde 2025 os arquivos vêm em microssegundos; antes, em milissegundos.
             abertura_ms = abertura // 1000 if abertura > 10**14 else abertura
-            linhas.append(linha(abertura_ms, c[1], c[2], c[3], c[4], c[5], c[7], int(c[8]), c[9], None, "arquivo"))
+            linhas.append(linha(abertura_ms, c[1], c[2], c[3], c[4], c[5], c[7], int(c[8]), c[9], None, "arquivo", lado="ultimo"))
         return tabela(linhas)

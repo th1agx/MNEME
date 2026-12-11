@@ -1,8 +1,8 @@
-"""Moedas e ouro ao vivo, de graça e sem chave, para o motor prever Forex e ouro (em sombra enquanto a evidência não paga).
+"""Moedas ao vivo, de graça e sem chave, para o motor prever Forex (em sombra enquanto a evidência não paga).
 
 - Moedas (EUR/USD, GBP/USD, USD/JPY, USD/CAD): velas de 1 minuto do gráfico público do Yahoo. Sem volume nessa fonte.
-- Ouro: o XAU/USD não tem fonte gratuita em tempo real; usa o PAXG da Binance (token lastreado em ouro) como aproximação,
-  marcado em `origem` como "binance:PAXGUSDT" e só no horário do mercado de ouro.
+- Ouro: o XAU/USD ainda não tem fonte ao vivo (R1.5). O PAXG da Binance (token lastreado em ouro) é coletado 24 x 7 com a
+  própria chave, `PAXGUSDT`. Até 11/12/2026 ele era gravado como XAUUSD; `mneme.dados.separar_paxg` separa o que ficou.
 - Só entra vela fechada. A primeira versão de cada vela fica (o armazém não reescreve). Uma fonte que falha não para as outras.
 
     python -m mneme.dados.forex_ao_vivo
@@ -29,7 +29,7 @@ from .velas import linha, tabela
 log = logging.getLogger("mneme.forex")
 YAHOO = "https://query1.finance.yahoo.com/v8/finance/chart/{simbolo}"
 MOEDAS = simbolos_yahoo()  # par → símbolo no Yahoo, na ordem da coleta (catálogo de instrumentos)
-OURO, PROXY_OURO = "XAUUSD", "PAXGUSDT"
+PAXG = "PAXGUSDT"  # token de ouro: instrumento de cripto próprio, nunca gravado como XAUUSD (R1.2)
 JANELA = timedelta(minutes=30)
 JANELA_H1_INICIAL = timedelta(days=120)
 SEGUNDO_DO_CICLO = 8
@@ -94,13 +94,13 @@ class ColetorForex:
         self._h1_coletado_na_hora[par] = hora
         return self.armazem_h1.gravar(par, v, agora) if not v.empty else 0
 
-    def _ouro(self, agora: datetime) -> int:
-        v = self.binance.recentes(PROXY_OURO, agora - JANELA, agora)
+    def _paxg(self, agora: datetime) -> int:
+        """O token negocia 24 x 7 na Binance. Até 11/12/2026 era gravado como XAUUSD no horário do ouro; agora tem a própria chave."""
+        v = self.binance.recentes(PAXG, agora - JANELA, agora)
         if v.empty:
             return 0
-        v = v[[ouro_aberto(t.to_pydatetime()) for t in pd.to_datetime(v["abertura_em"], utc=True)]].copy()
-        v["origem"] = f"binance:{PROXY_OURO}"
-        return self.armazem.gravar(OURO, tabela(v.to_dict("records")), agora) if not v.empty else 0
+        v = v.assign(origem=f"binance:{PAXG}", lado="ultimo")
+        return self.armazem.gravar(PAXG, tabela(v.to_dict("records")), agora)
 
     def ciclo(self) -> dict:
         agora = self.relogio()
@@ -116,9 +116,9 @@ class ColetorForex:
                 except Exception as erro:
                     resumo[f"{par}_H1"] = f"falhou: {type(erro).__name__}"
         try:
-            resumo[OURO] = self._ouro(agora) if ouro_aberto(agora) else 0
+            resumo[PAXG] = self._paxg(agora)
         except Exception as erro:
-            resumo[OURO] = f"falhou: {type(erro).__name__}"
+            resumo[PAXG] = f"falhou: {type(erro).__name__}"
         self.batimento.parent.mkdir(parents=True, exist_ok=True)  # com o mercado fechado nada é gravado, e a pasta pode não existir
         self.batimento.write_text(json.dumps({"quando": agora.isoformat(), "resumo": resumo}), encoding="utf-8")
         return resumo
