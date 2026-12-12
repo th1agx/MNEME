@@ -132,4 +132,10 @@ describe("diário manual OTC", () => {
     expect(await enviar({ ...marca, config: { ...config, ativo: " eur / usd (otc) " } })).toEqual({ ok: true });
     expect((await enviar({ tipo: "otc_listar" })).registros).toMatchObject([{ ativo: "EUR/USD (OTC)" }]);
   });
+
+  it("aceita payout copiado com o símbolo de porcentagem", async () => {
+    const { enviar } = sessao();
+    expect(await enviar({ ...marca, config: { ...config, payout: "85,5%" } })).toEqual({ ok: true });
+    expect((await enviar({ tipo: "otc_listar" })).registros).toMatchObject([{ payout: 85.5 }]);
+  });
 });

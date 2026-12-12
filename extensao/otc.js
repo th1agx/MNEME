@@ -65,7 +65,7 @@
   function configuracao({ ativo, payout, estrategia, periodo, expiracao }) {
     const nome = String(ativo ?? "").trim().toUpperCase().replace(/\s*\(OTC\)$|\s+OTC$/u, "").trim()
       .replace(/\s*\/\s*/g, "/").replace(/\s+/g, " ");
-    const texto = String(payout ?? "").trim().replace(",", ".");
+    const texto = String(payout ?? "").trim().replace(/\s*%$/, "").trim().replace(",", ".");
     const percentual = /^\d{1,3}(?:\.\d{1,2})?$/.test(texto) ? Number(texto) : NaN;
     if (!/^[A-Z0-9][A-Z0-9 ./_-]{1,31}$/u.test(nome) || !Number.isFinite(percentual) || percentual <= 0 || percentual > 100 ||
         !Object.hasOwn(ESTRATEGIAS, estrategia) || !SEGUNDOS.includes(periodo) || !SEGUNDOS.includes(expiracao)) return null;
