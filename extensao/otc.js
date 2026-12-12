@@ -92,7 +92,8 @@
     for (const r of registros) {
       const chave = [r.estrategia, r.ativo, r.periodo, r.expiracao].join("|");
       const g = grupos.get(chave) ?? { estrategia: r.estrategia, ativo: r.ativo, periodo: r.periodo, expiracao: r.expiracao,
-        ganhos: 0, perdas: 0, empates: 0, pendentes: 0, inconclusivos: 0, pnl: 0 };
+        ganhos: 0, perdas: 0, empates: 0, pendentes: 0, inconclusivos: 0, pnl: 0, somaPayout: 0 };
+      if (["ganho", "perda"].includes(r.resultado)) g.somaPayout += r.payout / 100;
       if (r.resultado === "ganho") { g.ganhos++; g.pnl += r.payout / 100; }
       else if (r.resultado === "perda") { g.perdas++; g.pnl--; }
       else if (r.resultado === "empate") g.empates++;
@@ -103,7 +104,9 @@
     return [...grupos.values()].map((g) => {
       const decididas = g.ganhos + g.perdas;
       const apuradas = decididas + g.empates;
-      return { ...g, taxa: decididas ? g.ganhos / decididas : null, expectativa: apuradas ? g.pnl / apuradas : null };
+      const payoutMedio = decididas ? g.somaPayout / decididas : null;
+      return { ...g, taxa: decididas ? g.ganhos / decididas : null, expectativa: apuradas ? g.pnl / apuradas : null,
+        pontoEquilibrio: payoutMedio === null ? null : 1 / (1 + payoutMedio) };
     });
   }
 

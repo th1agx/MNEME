@@ -122,8 +122,8 @@ describe("diário manual OTC", () => {
     const base = { ...config, ativo: "EUR/USD (OTC)", estrategia: "engolfo_fechado" } as const;
     const registros = ["ganho", "perda", "empate", "inconclusivo", null].map((resultado) => ({ ...base, resultado }));
     expect(O.placar([...registros, { ...base, expiracao: 5, resultado: null }])).toMatchObject([
-      { ganhos: 1, perdas: 1, empates: 1, pendentes: 1, inconclusivos: 1, taxa: 0.5, expectativa: expect.closeTo(-0.05) },
-      { expiracao: 5, taxa: null, expectativa: null },
+      { ganhos: 1, perdas: 1, empates: 1, pendentes: 1, inconclusivos: 1, taxa: 0.5, expectativa: expect.closeTo(-0.05), pontoEquilibrio: expect.closeTo(1 / 1.85) },
+      { expiracao: 5, taxa: null, expectativa: null, pontoEquilibrio: null },
     ]);
   });
 
