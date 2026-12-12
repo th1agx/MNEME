@@ -126,4 +126,10 @@ describe("diário manual OTC", () => {
       { expiracao: 5, taxa: null, expectativa: null },
     ]);
   });
+
+  it("agrupa o mesmo par digitado com espaços junto à barra", async () => {
+    const { enviar } = sessao();
+    expect(await enviar({ ...marca, config: { ...config, ativo: " eur / usd (otc) " } })).toEqual({ ok: true });
+    expect((await enviar({ tipo: "otc_listar" })).registros).toMatchObject([{ ativo: "EUR/USD (OTC)" }]);
+  });
 });
