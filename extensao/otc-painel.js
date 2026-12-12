@@ -119,7 +119,7 @@
             <div>${g.ganhos} G · ${g.perdas} P · ${g.empates} E · ${g.pendentes} pend. · ${g.inconclusivos} inc.</div>
             <div>Acerto ${g.taxa === null ? "—" : pct.format(g.taxa)} · saldo ${unidades.format(g.pnl)} u
               · média ${g.expectativa === null ? "—" : unidades.format(g.expectativa) + " u"}</div>
-            <div>Equilíbrio estimado ${g.pontoEquilibrio === null ? "—" : pct.format(g.pontoEquilibrio)}</div></div>`).join("") || "<p>Sem testes registrados.</p>")
+            <div title="Baseado no payout médio dos ganhos e perdas; empates ficam fora.">Equilíbrio estimado ${g.pontoEquilibrio === null ? "—" : pct.format(g.pontoEquilibrio)}</div></div>`).join("") || "<p>Sem testes registrados.</p>")
           + "</div>";
         if (Number.isFinite(proximo)) timer = setTimeout(atualizar, proximo - agora + 25);
       } catch (erro) {
