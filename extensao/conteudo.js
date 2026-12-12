@@ -73,6 +73,7 @@
       .scan-duracao[hidden],.scan-progresso[hidden],.scan-detalhe:empty{display:none}
       .otc-lab{margin-top:8px;border-top:1px solid var(--linha);padding-top:6px}
       .otc-lab summary{cursor:pointer;color:#d5f2ff}
+      .otc-lab[hidden],.otc-lab[data-modo="observacao"] :is(.otc-campos,.otc-marcar,.otc-status,.otc-diario){display:none}
       .otc-lab p{margin:5px 0;color:var(--apoio);font-size:11px}
       .otc-campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
       .otc-lab input,.otc-lab select{display:block;width:100%;box-sizing:border-box;padding:4px;border:1px solid var(--linha);border-radius:4px;
@@ -89,6 +90,7 @@
       <div class="seletor" hidden></div><section class="painel-scan" id="mneme-scan" aria-label="Scan de engolfo" hidden></section><div class="corpo" id="mneme-corpo"></div></div>`;
   const card = raiz.querySelector(".card"), corpo = raiz.querySelector(".corpo");
   const painelScan = raiz.querySelector(".painel-scan");
+  let conferirRotaScan = () => {};
   const limparScan = CORRETORA === "quotex" ? montarScan() : () => {};
   const botaoMin = raiz.querySelector(".topo .min");
   botaoMin.setAttribute("aria-expanded", "true");
@@ -122,10 +124,12 @@
     const botao = painel.querySelector(".scan-rodar"), resultado = painel.querySelector(".scan-resultado");
     const titulo = resultado.querySelector("strong"), duracao = resultado.querySelector(".scan-duracao");
     const detalhe = resultado.querySelector(".scan-detalhe"), progresso = resultado.querySelector("progress");
-    const emDemo = () => /(?:^|\/)demo-trade(?:\/|$)/.test(location.pathname);
+    const O = globalThis.MnemeOtc;
+    const emDemo = () => O.modoDaRota(location.pathname) === "demo";
     const laboratorio = painel.querySelector(".otc-lab");
     const otc = globalThis.MnemeOtcPainel.montar(laboratorio, { periodo, emDemo, invalidar: limpar, mostrar, esc });
-    let leitura = 0, validade, encerrarAnimacao;
+    let leitura = 0, validade, encerrarAnimacao, ultimaRota;
+    conferirRotaScan = () => { if (ultimaRota !== location.pathname) limpar(); };
 
     function mostrar(texto, { mensagem = "", lado = 0, segundos = 0, cobertura } = {}) {
       titulo.textContent = texto;
@@ -143,9 +147,12 @@
       otc.limpar();
       encerrarAnimacao?.();
       encerrarAnimacao = undefined;
-      botao.disabled = !periodo.value || !emDemo();
-      if (!emDemo()) { mostrar("Conta demo", { mensagem: "Abra o gráfico da Quotex em modo demo." }); return; }
-      mostrar("Pronto para ler", { mensagem: "Demo · informe o período e deixe o gráfico ao vivo." });
+      const rota = location.pathname, modo = O.modoDaRota(rota);
+      if (ultimaRota !== rota) { ultimaRota = rota; otc.mostrarModo(modo); }
+      botao.disabled = !periodo.value || !modo;
+      if (!modo) { mostrar("Abra o gráfico", { mensagem: "O Scan funciona nas telas de negociação da Quotex." }); return; }
+      const conta = modo === "demo" ? "Demo" : "Conta real · observação";
+      mostrar("Pronto para ler", { mensagem: `${conta} · informe o período e deixe o gráfico ao vivo.` });
     }
 
     periodo.onchange = limpar;
@@ -155,7 +162,7 @@
     window.addEventListener("wheel", (e) => { if (e.target !== host && !painel.hidden) limpar(); }, { capture: true, passive: true });
     botao.onclick = async () => {
       limpar();
-      if (!emDemo() || document.hidden || botao.disabled) return;
+      if (document.hidden || botao.disabled) return;
       const id = leitura, segundos = Number(periodo.value), rota = location.href;
       const iniciou = performance.now();
       botao.disabled = true;
@@ -181,10 +188,17 @@
           return;
         }
         const contexto = `Estrutura visual: ${r.estrutura}`;
-        if (r.estado === "sem_engolfo") { mostrar("Sem entrada", { mensagem: `Sem engolfo visível · ${contexto}` }); return; }
+        if (r.estado === "sem_engolfo") {
+          mostrar(emDemo() ? "Sem entrada" : "Sem padrão", { mensagem: `Sem engolfo visível · ${contexto}` });
+          return;
+        }
         if (r.expiracaoDemo) {
-          const acao = r.direcao > 0 ? "▲ Compra" : "▼ Venda";
-          mostrar(acao, { segundos: r.expiracaoDemo, lado: r.direcao, mensagem: "Expiração demo · 1 vela · engolfo provisório" });
+          if (emDemo()) {
+            const acao = r.direcao > 0 ? "▲ Compra" : "▼ Venda";
+            mostrar(acao, { segundos: r.expiracaoDemo, lado: r.direcao, mensagem: "Expiração demo · 1 vela · engolfo provisório" });
+          } else {
+            mostrar(O.rotuloVies(r.direcao), { lado: r.direcao, mensagem: "Conta real · engolfo provisório na vela aberta" });
+          }
         } else {
           const direcao = r.direcao > 0 ? "alta" : "baixa";
           mostrar("Engolfo em formação", { cobertura: r.cobertura, mensagem: `${direcao} · ${r.cobertura}% do corpo · faça outro scan` });
@@ -412,6 +426,7 @@
   }
 
   function desenhar() {
+    conferirRotaScan();
     const agora = Date.now() + desvio;
     if (historicoAberto) {
       const linhas = historico ? L.linhasHistorico(historico) : [];

@@ -11,6 +11,15 @@
   const VALIDADE_MS = 3000;
   const PREFIXO = "mneme-otc:v1:";
 
+  function modoDaRota(caminho) {
+    const tela = /^\/(?:[a-z]{2}(?:[-_][a-z]{2})?\/)?(demo-trade|trade)\/?$/i.exec(caminho)?.[1]?.toLowerCase();
+    return tela === "demo-trade" ? "demo" : tela === "trade" ? "observacao" : null;
+  }
+
+  function rotuloVies(lado) {
+    return lado === 1 ? "Viés de alta" : lado === -1 ? "Viés de baixa" : "Sem padrão";
+  }
+
   // Y cresce para baixo na imagem. Um pixel inteiro além do nível evita tratar um toque como ruptura.
   function contexto(base, seguinte) {
     const V = globalThis.MnemeVisao;
@@ -96,5 +105,6 @@
     });
   }
 
-  globalThis.MnemeOtc = { ESTRATEGIAS, RESULTADOS, VALIDADE_MS, PREFIXO, avaliar, configuracao, entrada, apurar, placar };
+  globalThis.MnemeOtc = { ESTRATEGIAS, RESULTADOS, VALIDADE_MS, PREFIXO, modoDaRota, rotuloVies,
+    avaliar, configuracao, entrada, apurar, placar };
 })();

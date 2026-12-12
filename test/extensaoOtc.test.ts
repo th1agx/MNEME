@@ -22,7 +22,7 @@ function sessao() {
       storage: { local: { get: async (key: string | null) => key === null ? { ...dados } : { [key]: dados[key] },
         set: async (valores: object) => { Object.assign(dados, valores); } } } },
     MnemeOtc: undefined as { avaliar(v: Vela[], p: number): { candidatos?: Partial<Record<Estrategia, number>> };
-      placar(r: Registro[]): unknown[] } | undefined,
+      placar(r: Registro[]): unknown[]; modoDaRota(caminho: string): string | null; rotuloVies(lado: number): string } | undefined,
   };
   const ctx = Object.assign(base, { importScripts: (nome: string) => {
     expect(nome).toBe("otc.js");
@@ -86,15 +86,27 @@ describe("diário manual OTC", () => {
   const marca = { tipo: "otc_entrada", id, config, direcao: 1, lidoEm: 9500, entradaEm: 10_000 };
   const ganho = { tipo: "otc_apurar", id, resultado: "ganho" };
 
+  it("distingue análise na conta real, operação demo e páginas fora do gráfico", () => {
+    const { O } = sessao();
+    expect(O.modoDaRota("/pt/trade")).toBe("observacao");
+    expect(O.modoDaRota("/trade/")).toBe("observacao");
+    expect(O.modoDaRota("/pt-br/demo-trade/")).toBe("demo");
+    expect(O.modoDaRota("/pt/support/trade")).toBeNull();
+    expect(O.modoDaRota("/pt/demo-trade/anything")).toBeNull();
+    expect([1, -1, 0].map(O.rotuloVies)).toEqual(["Viés de alta", "Viés de baixa", "Sem padrão"]);
+  });
+
   it("salva na rota demo sem túnel, aceita repetição idêntica e apura uma vez após a expiração", async () => {
     const { enviar, avancar } = sessao();
     expect(await enviar(marca, "https://quotex.com/pt/trade")).toHaveProperty("erro");
+    expect(await enviar({ tipo: "otc_listar" }, "https://quotex.com/pt/trade")).toHaveProperty("erro");
     expect(await enviar({ ...marca, lidoEm: 6999 })).toHaveProperty("erro");
     expect(await enviar(marca)).toEqual({ ok: true });
     expect(await enviar(ganho)).toHaveProperty("erro");
     avancar(30_000);
     expect(await enviar(marca)).toEqual({ ok: true });
     expect(await enviar({ ...marca, direcao: -1 })).toHaveProperty("erro");
+    expect(await enviar(ganho, "https://quotex.com/pt/trade")).toHaveProperty("erro");
     expect(await enviar(ganho)).toEqual({ ok: true });
     expect(await enviar(ganho)).toEqual({ ok: true });
     expect(await enviar({ ...ganho, resultado: "perda" })).toHaveProperty("erro");

@@ -8,7 +8,7 @@
   function montar(container, { periodo, emDemo, invalidar, mostrar, esc }) {
     container.innerHTML = `
       <summary>Estudo OTC demo</summary>
-      <p>Preencha antes do Scan. Marque o teste antes da entrada manual na Quotex.</p>
+      <p class="otc-ajuda">Preencha antes do Scan. Marque o teste antes da entrada manual na Quotex.</p>
       <div class="otc-campos">
         <label>Ativo OTC <input class="otc-ativo" placeholder="EUR/USD" maxlength="38"></label>
         <label>Payout % <input class="otc-payout" placeholder="85" inputmode="decimal" maxlength="6"></label>
@@ -26,6 +26,21 @@
     const status = buscar(".otc-status"), diario = buscar(".otc-diario");
     let atual, timer, consultando = 0, gravando = false;
 
+    function mostrarModo(modo) {
+      container.hidden = !modo;
+      container.dataset.modo = modo || "";
+      buscar("summary").textContent = modo === "demo" ? "Estudo OTC demo" : "Padrões visuais OTC";
+      buscar(".otc-ajuda").textContent = modo === "demo"
+        ? "Preencha antes do Scan. Marque o teste antes da entrada manual na Quotex."
+        : "Conta real · leitura do gráfico para observação.";
+      if (modo !== "demo") {
+        clearTimeout(timer);
+        consultando++;
+      } else if (container.open) {
+        atualizar();
+      }
+    }
+
     function limpar() {
       atual = null;
       marcar.disabled = true;
@@ -40,8 +55,16 @@
     function ler(velas, segundos) {
       const r = O.avaliar(velas, segundos);
       if (r.estado !== "ok") return r;
+      const demo = emDemo(), rotulo = demo ? sentido : O.rotuloVies;
       candidatos.innerHTML = Object.entries(r.candidatos).map(([id, lado]) =>
-        `<div class="linha"><span>${O.ESTRATEGIAS[id]}</span><strong>${sentido(lado)}</strong></div>`).join("");
+        `<div class="linha"><span>${O.ESTRATEGIAS[id]}</span><strong>${rotulo(lado)}</strong></div>`).join("");
+      if (!demo) {
+        const identificados = Object.values(r.candidatos).filter(Boolean).length;
+        mostrar(identificados ? "Padrões identificados" : "Sem padrão completo", {
+          mensagem: identificados ? "Veja o viés de cada padrão OTC abaixo." : "Nenhum dos padrões OTC se completou nesta leitura.",
+        });
+        return r;
+      }
       const lado = r.candidatos[estrategia.value], c = config();
       if (lado) {
         mostrar(sentido(lado), { lado, segundos: Number(expira.value),
@@ -134,7 +157,7 @@
     };
     container.ontoggle = () => { invalidar(); atualizar(); };
     container.querySelector(".otc-campos").addEventListener("input", () => { status.textContent = ""; invalidar(); });
-    return { ler, limpar };
+    return { ler, limpar, mostrarModo };
   }
 
   globalThis.MnemeOtcPainel = { montar };

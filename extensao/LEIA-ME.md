@@ -31,7 +31,7 @@ Os sinais aprovados e os testes demo continuam vindo do cenário escolhido em `d
 - **Forex · sinais do motor em simulação**: últimas operações Forex da carteira sombra aparecem em uma lista separada, com estado aberto/ganho/perda e P&L simulado. São registros de estudo, não execução real.
 - **"entrei" + payout %**: registra na VPS (`dados/digitais/entradas.db`) o que a corretora mostrou. É a captura assistida do Motor 02, que mede o payout e o resultado reais.
 
-## Scan de engolfo na Quotex demo
+## Scan de engolfo na Quotex
 
 Abra o gráfico de velas no ponto ao vivo. Na aba **Scan** do card, informe o período de vela configurado no gráfico (5, 10 ou 30 s) e clique em **Scan · 5 min**. A janela usa a aparência de 5 minutos de velas fechadas (60, 30 ou 10 velas, conforme o período) mais a vela mais à direita. Se faltarem velas visíveis, ajuste o zoom.
 
@@ -40,6 +40,8 @@ O Scan lê a imagem do gráfico aberto na Quotex sem túnel. Enquanto a vela abe
 A cada captura, um feixe azul passa sobre o gráfico. Com movimento reduzido ativado, aparece apenas um contorno breve. O efeito deixa os controles da corretora acessíveis.
 
 Pela imagem, a extensão não verifica o período, a idade da cotação nem se a corretora oferece a expiração escolhida. O Scan não envia ordens, não apura o resultado do teste e não entra no placar do motor.
+
+Na conta real, o Scan identifica o engolfo e mostra o viés visual. Em **Padrões visuais OTC**, compara na mesma captura as quatro leituras. A expiração sugerida, a marcação de entradas e a apuração pertencem ao modo demo.
 
 ### Estudo OTC demo
 

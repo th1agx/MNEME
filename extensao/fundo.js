@@ -9,7 +9,7 @@ function pedidoOtc(pedido, remetente) {
     const O = globalThis.MnemeOtc;
     const url = new URL(remetente.url);
     if (remetente.id !== chrome.runtime.id || url.protocol !== "https:" ||
-        !/(^|\.)(quotex\.com|qxbroker\.com)$/.test(url.hostname) || !/(^|\/)demo-trade(\/|$)/.test(url.pathname)) {
+        !/(^|\.)(quotex\.com|qxbroker\.com)$/.test(url.hostname) || O.modoDaRota(url.pathname) !== "demo") {
       return { erro: "O estudo OTC funciona na Quotex demo." };
     }
     const local = chrome.storage.local;
