@@ -34,7 +34,7 @@ function pedidoOtc(pedido, remetente) {
       await local.set({ [chave]: registro });
       return { ok: true };
     }
-    if (pedido.tipo === "otc_apurar" && /^[a-f0-9-]{36}$/i.test(pedido.id)) {
+    if (pedido.tipo === "otc_apurar" && O.idValido(pedido.id)) {
       const chave = O.PREFIXO + pedido.id;
       const registro = (await local.get(chave))[chave];
       if (registro?.resultado && registro.resultado === pedido.resultado) return { ok: true };

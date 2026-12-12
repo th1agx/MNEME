@@ -11,6 +11,10 @@
   const VALIDADE_MS = 3000;
   const PREFIXO = "mneme-otc:v1:";
 
+  function idValido(id) {
+    return typeof id === "string" && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id);
+  }
+
   function modoDaRota(caminho) {
     const tela = /^\/(?:[a-z]{2}(?:[-_][a-z]{2})?\/)?(demo-trade|trade)\/?$/i.exec(caminho)?.[1]?.toLowerCase();
     return tela === "demo-trade" ? "demo" : tela === "trade" ? "observacao" : null;
@@ -77,7 +81,7 @@
     const atrasoMs = entradaEm - lidoEm;
     if (!c || ![-1, 1].includes(direcao) || !Number.isSafeInteger(lidoEm) || !Number.isSafeInteger(entradaEm) ||
         lidoEm < 0 || !Number.isSafeInteger(entradaEm + c.expiracao * 1000) ||
-        !(atrasoMs >= 0 && atrasoMs <= VALIDADE_MS) || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)) return null;
+        !(atrasoMs >= 0 && atrasoMs <= VALIDADE_MS) || !idValido(id)) return null;
     return { ...c, id, direcao, lidoEm, entradaEm, atrasoMs, expiraEm: entradaEm + c.expiracao * 1000, resultado: null };
   }
 
@@ -110,6 +114,6 @@
     });
   }
 
-  globalThis.MnemeOtc = { ESTRATEGIAS, RESULTADOS, VALIDADE_MS, PREFIXO, modoDaRota, rotuloVies,
+  globalThis.MnemeOtc = { ESTRATEGIAS, RESULTADOS, VALIDADE_MS, PREFIXO, idValido, modoDaRota, rotuloVies,
     avaliar, configuracao, entrada, apurar, placar };
 })();
