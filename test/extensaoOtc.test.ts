@@ -99,6 +99,8 @@ describe("diário manual OTC", () => {
   it("salva na rota demo sem túnel, aceita repetição idêntica e apura uma vez após a expiração", async () => {
     const { enviar, avancar } = sessao();
     expect(await enviar(marca, "https://quotex.com/pt/trade")).toHaveProperty("erro");
+    expect(await enviar({ ...marca, id: "------------------------------------" })).toHaveProperty("erro");
+    expect(await enviar({ ...marca, lidoEm: -1, entradaEm: 0 })).toHaveProperty("erro");
     expect(await enviar({ tipo: "otc_listar" }, "https://quotex.com/pt/trade")).toHaveProperty("erro");
     expect(await enviar({ ...marca, lidoEm: 6999 })).toHaveProperty("erro");
     expect(await enviar(marca)).toEqual({ ok: true });

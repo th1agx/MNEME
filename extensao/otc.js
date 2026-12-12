@@ -75,13 +75,14 @@
     const c = configuracao(config);
     const atrasoMs = entradaEm - lidoEm;
     if (!c || ![-1, 1].includes(direcao) || !Number.isSafeInteger(lidoEm) || !Number.isSafeInteger(entradaEm) ||
-        !(atrasoMs >= 0 && atrasoMs <= VALIDADE_MS) || !/^[a-f0-9-]{36}$/i.test(id)) return null;
+        lidoEm < 0 || !Number.isSafeInteger(entradaEm + c.expiracao * 1000) ||
+        !(atrasoMs >= 0 && atrasoMs <= VALIDADE_MS) || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)) return null;
     return { ...c, id, direcao, lidoEm, entradaEm, atrasoMs, expiraEm: entradaEm + c.expiracao * 1000, resultado: null };
   }
 
   function apurar(registro, resultado, agora) {
     if (!registro || registro.resultado || !Object.hasOwn(RESULTADOS, resultado) ||
-        !Number.isSafeInteger(agora) || agora < registro.expiraEm) return null;
+        !Number.isSafeInteger(registro.expiraEm) || !Number.isSafeInteger(agora) || agora < registro.expiraEm) return null;
     return { ...registro, resultado, apuradoEm: agora };
   }
 
