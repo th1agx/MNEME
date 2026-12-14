@@ -1,0 +1,54 @@
+{
+  "id": "P3-carry-de-funding",
+  "registrado_em": "2026-12-14T12:35:00+00:00",
+  "registrado_por": "Claude, a pedido do dono (Thiago). Gravado antes de baixar preços spot, perpétuos e de marcação e antes de qualquer cálculo de carry. Sem revisão do Codex.",
+  "hipotese": "Comprar BTC, ETH ou SOL no Spot e vender a mesma quantidade no perpétuo USDⓈ-M, mantendo posição, rende, líquido de todos os custos, mais que o USDT parado a 4% ao ano.",
+  "exposicao_previa": "O P2 já leu o funding de 2024-12 a 2026-01 dos três ativos (usado como custo), sem somar nem resumir o funding como renda.",
+
+  "dados": {
+    "fonte": "data.binance.vision: klines 1h Spot, klines 1h do perpétuo, markPriceKlines 1h, fundingRate mensal. Pasta própria: robo/dados/binance_vision/carry/",
+    "bloco_principal": "2024-12-01 a 2026-01-31 (exploração)",
+    "contexto_historico": "2021-01-01 a 2024-11-30, por ano civil, relatado à parte para mostrar regimes com funding alto e negativo. Não entra no critério.",
+    "preservado": "2026-02-01 a 2026-07-31 (confirmação) e a partir de 2026-08-01 (selado): não baixados e nunca lidos"
+  },
+
+  "estrategias": {
+    "V1_principal": "abre na primeira hora do período e fecha na última. Sem escolha de momento: inclui todo funding positivo e negativo.",
+    "V2_secundaria": "a cada liquidação de funding, média das últimas 21 (7 dias, só passado): se > 0 e fora, abre na hora seguinte; se <= 0 e dentro, fecha na hora seguinte."
+  },
+
+  "capital_e_margem": {
+    "capital": "1 unidade por ativo = dinheiro no spot + margem no futuro. Cada ativo é simulado sozinho.",
+    "alavancagem_do_futuro": "1x principal (capital = 2 x o valor de cada perna); 2x e 3x como cenários",
+    "rebalanceamento": "se, no fechamento de uma hora, margem (com o resultado aberto) sobre o valor do futuro cair abaixo da metade da margem inicial, na hora seguinte as duas pernas são reduzidas até a margem voltar à inicial, pagando custo sobre a parte negociada. Não há aumento quando o preço cai.",
+    "liquidacao": "testada a cada hora com a máxima do preço de marcação; margem de manutenção hipotética de 1%. Se liquidar, a variante naquela alavancagem é relatada como falha."
+  },
+
+  "custos": {
+    "base_hipotese": "tabela pública VIP 0: spot taker 10 bps por lado, futuros taker 5 bps por lado",
+    "com_bnb": "spot 7,5 e futuros 4,5 bps por lado",
+    "spread_mais_slippage_por_perna_e_lado": "BTC 1 bp, ETH 1 bp, SOL 2 bps (hipótese, não medida); sensibilidade com 3 vezes esses valores",
+    "maker": "não considerado",
+    "funding": "taxa real de cada liquidação, sobre quantidade x preço de marcação; positiva o vendido recebe, negativa paga",
+    "base_spot_futuro": "medida pelos preços reais das duas pernas (abertura da vela de 1 h na entrada e na saída; fechamento para marcar)"
+  },
+
+  "relatorio": "por ativo, variante, alavancagem e cenário de custo: retorno total e anualizado sobre o capital; decomposição em funding, variação da base e custos; aberturas e rebalanceamentos; maior queda do capital; menor margem; maior alta do preço desde a entrada; fração de liquidações de funding negativas; resultado por mês; pior janela de 30 dias; dias de funding médio para pagar o custo de ida e volta.",
+
+  "criterio_de_vantagem": {
+    "onde": "V1, 1x, custo base, bloco principal, cada ativo",
+    "condicoes": "retorno líquido anualizado > 4% E limite inferior do intervalo (bootstrap em blocos de 7 dias do resultado diário sem custos, anualizado, menos o custo anualizado; 98,3% por causa de 3 ativos) > 4% E líquido positivo em pelo menos 3 de 4 blocos de tempo"
+  },
+
+  "rivais_e_limites": [
+    "um só regime de 14 meses; o contexto histórico mostra outros, mas não entra no critério",
+    "custos e spread são hipóteses; execução das duas pernas supostamente simultânea (risco de perna não medido)",
+    "velas de 1 h escondem picos dentro da hora no spot; a liquidação usa a máxima de marcação",
+    "não medidos: risco da corretora, desalavancagem automática (ADL), mudança nas regras de funding, imposto, câmbio BRL/USDT, perda de paridade do USDT",
+    "margem cruzada ou conta unificada, que reduziria o capital, não é considerada"
+  ],
+
+  "se_passar": "não vira estratégia: o próximo passo seria um registro de confirmação em fev-jul/2026, com aprovação do dono.",
+  "fora_de_escopo": "robô, adaptador de execução, C2, A1, estratégias existentes, ordens (nem demo)",
+  "entregaveis": "baixar_p3.sh, rodar_p3.py, testes sintéticos e uma nota no Vault"
+}

@@ -1,0 +1,115 @@
+{
+  "id": "P2-movimento-esperado-contra-custo",
+  "registrado_em": "2026-12-13T21:58:00+00:00",
+  "estado": "RASCUNHO PARA REVISÃO DO CODEX. Nenhum dado novo foi baixado e nenhum cálculo do P2 foi feito. Só depois da aprovação do Codex e do aviso do Thiago o experimento roda.",
+  "registrado_por": "Claude, a pedido do dono (Thiago)",
+  "pergunta": "Quando e onde existe oportunidade economicamente viável em BTC, ETH e SOL na Binance (Spot e Futuros, maker e taker), em M1, M5, M15, H1, H4 e diário? A volatilidade prevista identifica as condições em que o movimento paga o custo, e fluxo, livro, posicionamento e preço conseguem identificar a direção dentro dessas condições?",
+  "tipo_de_afirmacao": "A é descritiva (mapa econômico). B é de previsão (associação).",
+  "relacao_com_o_P1": "O P1 (13/12/2026) testou quatro sinais de posicionamento e livro sem condicionar por volatilidade: 24 células, nenhuma passou. O P2 reaproveita esses sinais dentro de um regime, o que repete olhadas no mesmo bloco de exploração. Por isso a família de B soma as 24 células do P1.",
+
+  "dados": {
+    "fonte": "data.binance.vision, futuros USDⓈ-M: klines 1m (inclui taker_buy_volume), metrics, bookDepth (todos já baixados) e fundingRate (a baixar: mensal, 3 ativos, 14 meses, poucos KB)",
+    "ativos": ["BTCUSDT", "ETHUSDT", "SOLUSDT"],
+    "treino_do_modelo_de_volatilidade": "2024-12-01 a 2025-02-28 (e, a cada mês seguinte, tudo o que veio antes)",
+    "janela_de_avaliacao_E": "2025-03-01 a 2026-01-31 (11 meses). É o bloco de exploração: as partes A e B só leem E.",
+    "confirmacao": "2026-02-01 a 2026-07-31. Intocada. Aberta uma única vez, só para as células que passarem em B, com o modelo de volatilidade, os limiares e as regras congelados.",
+    "selado": "a partir de 2026-08-01. Intocado.",
+    "preco_spot": "O caminho de preço do Spot é aproximado pelo do perpétuo (a base média é de poucos bps). Hipótese declarada; o Spot só opera comprado.",
+    "exposicao_previa_registrada": [
+      "Leitura de formato de 1 dia do selado (2026-12-10, BTC), descrita em adendo_p1.md",
+      "Retorno absoluto médio por horizonte, calculado em 13/12/2026 com as velas da cópia da A1 de 2024-11-01 a 2026-11-08, o que inclui o período selado; só o tamanho médio do movimento, sem direção. Foi repetido só até 2026-01-31, e só esse resultado é usado",
+      "Resultados do P1 no bloco de exploração (nenhuma célula passou)"
+    ]
+  },
+
+  "regras_de_tempo": {
+    "grade_de_decisao": "a cada 5 min, no fechamento da vela. Só entra informação com hora <= t.",
+    "metrics": "valor marcado em t só vale a partir de t + 5 min (atraso conservador; a hora real de publicação continua pendente, ver adendo_p1.md)",
+    "livro": "última foto com hora <= t, no máximo 2 min velha; senão fica sem sinal",
+    "entrada": "abertura do minuto t + 1 min; saída conforme a estrutura",
+    "z_scores": "média e desvio só dos 7 dias até t",
+    "nada_de": "normalizar com o período inteiro, ou usar quantil, limiar ou parâmetro calculado com dados depois de t"
+  },
+
+  "modelo_de_volatilidade": {
+    "papel": "só indica quando o movimento esperado é grande. Não prevê direção e nunca entra como sinal de compra ou venda.",
+    "alvo": "log da volatilidade realizada nos próximos h minutos: sqrt(soma dos quadrados dos retornos de 1 min em (t, t+h]), para h em 5, 15, 60, 240 e 1440",
+    "atributos": "log da volatilidade realizada passada em 15 min, 1 h, 4 h, 1 d e 7 d, mais seno e cosseno da hora do dia (UTC) para a sazonalidade; regressão linear (HAR com sazonalidade)",
+    "ajuste": "walk-forward: reajusta no início de cada mês com tudo o que terminou até (início do mês - h); sem sorteio, sem hiperparâmetro",
+    "sigma": "sigma_h(t) = exp(previsão + metade da variância dos resíduos do treino)",
+    "M1": "para h = 1, sigma_1 = sigma_5 / raiz(5), regra declarada, sem modelo próprio",
+    "regime": "alta, media e baixa = tercis de sigma_h(t) contra os valores de sigma_h dos 30 dias anteriores (só passado)",
+    "condicao_previa": "o ganho de R² sobre a persistência (vol realizada passada de mesmo prazo), por ativo e prazo, em E, com IC por dias. Se o limite inferior for <= 0 numa célula ativo-prazo, o regime dessa célula não é usado na parte B (a célula vira só descritiva)"
+  },
+
+  "custos_cenarios": {
+    "base": "tabela pública, nível VIP 0, a conferir na conta do Thiago (nível VIP e desconto em BNB) antes de qualquer execução",
+    "futuros_taker": "5 + 5 = 10 bps por operação",
+    "futuros_maker": "2 + 2 = 4 bps (sem modelo de preenchimento: é limite inferior otimista)",
+    "futuros_misto": "entrada maker e saída taker = 7 bps",
+    "spot_taker": "10 + 10 = 20 bps",
+    "spot_com_bnb": "7,5 + 7,5 = 15 bps",
+    "slippage_hipotese": "1 bp por lado em BTC e ETH, 2 bps por lado em SOL, só em ordens a mercado; sensibilidade com o dobro. Não medido: o livro de topo ao vivo está na A1",
+    "funding": "futuros: somado o funding real pago ou recebido pelas liquidações de funding (00, 08 e 16 UTC) dentro da posição, com o sinal da posição",
+    "stop": "saída de stop com 1 bp extra de slippage"
+  },
+
+  "parte_A_mapa_economico": {
+    "natureza": "descritiva, sem hipótese testada e sem aprovação. Responde onde e quando o movimento paga o custo.",
+    "celulas": "3 ativos x 6 prazos (1, 5, 15, 60, 240 e 1440 min) x 3 regimes x 3 estruturas",
+    "estruturas": {
+      "S0": "saída por tempo, no fechamento do último minuto do prazo",
+      "S1": "stop de 1 sigma_h, alvo de 1 sigma_h, tempo máximo h",
+      "S2": "stop de 1 sigma_h, alvo de 2 sigma_h, tempo máximo h"
+    },
+    "barreiras": "tocadas pelas máximas e mínimas de 1 min; se stop e alvo ficam na mesma vela, vale o stop (conservador)",
+    "medida": "para cada operação possível (compra e venda de cada decisão da grade, sem olhar o resultado para escolher), o retorno bruto L (compra) e S (venda) da estrutura. A precisão exigida de quem escolhe o lado é p* = (c - E[X | X <= 0]) / (E[X | X > 0] - E[X | X <= 0]), com X = L ou S, c o custo do cenário em bps e as esperanças calculadas nas distribuições empíricas, o que inclui caudas, assimetria e a truncagem por stop e alvo. Sem supor que o retorno médio basta",
+    "spot": "só X = L (comprado)",
+    "tambem_relata": "fração das decisões em que X > c (densidade de oportunidade), retorno bruto mediano e quantis 10, 25, 75 e 90, razão custo sobre movimento mediano",
+    "incerteza": "IC de 95% por bootstrap de dias inteiros (5.000 sorteios) para cada p*",
+    "leitura_pre_declarada": "p* com limite superior do IC <= 57% = alcançável em princípio (o melhor acerto seletivo medido no MNEME é 56,9%, na C2, em expiração fixa); p* entre 57% e 65% = só com informação nova; p* > 65% = inviável nesse cenário. Não é critério de aprovação."
+  },
+
+  "parte_B_sinais_nas_condicoes_favoraveis": {
+    "pergunta": "Dentro do regime de volatilidade alta, algum sinal já disponível dá retorno líquido positivo?",
+    "sinais": {
+      "POS1": "razão long/short da multidão extrema (z > 2: vende; z < -2: compra), como no P1",
+      "POS2": "top traders divergindo da multidão (z da diferença > 2: segue os top traders), como no P1",
+      "OI": "queda forte do open interest com movimento forte de preço (reversão), como no P1",
+      "LIVRO": "desequilíbrio do livro em +-1% (z > 2: compra), como no P1",
+      "FLUXO": "desequilíbrio de agressão: (volume comprador - vendedor)/volume em 15 min, z > 2: compra, z < -2: vende, com taker_buy_volume das velas",
+      "PRECO": "reversão após movimento de 15 min com |z| > 2: opera contra o movimento"
+    },
+    "prazos": [15, 60, 240],
+    "regime": "alta (o regime é só condição; não escolhe lado)",
+    "estrutura": "S0 como principal. S1 relatada ao lado, fora da família.",
+    "custo_principal": "futuros_taker mais slippage_hipotese e funding. Os demais cenários são relatados, não testados.",
+    "familia": "6 sinais x 3 ativos x 3 prazos = 54 células, mais as 24 do P1 = 78. Bonferroni com alfa 0,05/78.",
+    "criterio_de_candidata": "n >= 200 (n >= 100 em 240 min, porque a amostra não alcança 200; fica marcado como evidência mais fraca); limite inferior do IC (bootstrap por dias, corrigido) do retorno líquido > 0; retorno líquido > 0 em pelo menos 3 de 4 blocos de tempo iguais de E; ainda > 0 com 1 min a mais de atraso; maior que o placebo (o mesmo sinal deslocado 3 dias, circular)",
+    "controles": [
+      "o mesmo sinal em todos os regimes e em regime baixa, para ver se a volatilidade acrescenta algo",
+      "placebo por deslocamento de 3 dias",
+      "atraso de +1 min",
+      "o sinal com a direção invertida deve dar o espelho (verificação de sinal, não de vantagem)"
+    ],
+    "spot": "relata o subconjunto comprado de cada sinal, com custo spot_taker e spot_com_bnb. Fora da família."
+  },
+
+  "rivais": [
+    "olhar o futuro: sigma_h e os limiares do regime só com dados até t; metrics com atraso de +5 min; z de 7 dias só do passado",
+    "regime escolhido pelo resultado: o regime alta é fixado antes (tercil superior), sem testar outros cortes",
+    "acaso: 78 células, Bonferroni, bootstrap por dias",
+    "custo: 10 bps e a slippage são hipóteses; o maker é otimista (sem preenchimento nem seleção adversa)",
+    "volatilidade alta coincide com notícia ou liquidação em cascata, que a execução real pega pior que a vela de 1 min (a vela não mostra o custo real no pico)",
+    "causalidade invertida: o fluxo e o posicionamento reagem ao preço (controle: atraso e placebo)",
+    "regime de 2025 (blocos de tempo, confirmação em fev a jul de 2026)",
+    "reuso do bloco de exploração do P1 (a família soma as 24 células anteriores)",
+    "artefato de dado: OI zerado em 6 datas, o livro do SOL de 14/01/2026 ausente e a hora de publicação do metrics pendente; essas lacunas ficam sem sinal"
+  ],
+
+  "se_nada_passar": "Resultado válido. A parte A continua sendo o mapa de onde o custo permite operar (provavelmente H4 e diário) e orienta onde procurar informação nova. Nenhuma estratégia é aprovada pelo P2.",
+
+  "fora_de_escopo": "nada muda na C2, na A1, no motor, no operacao.json, nos modelos aprovados ou no adaptador da Binance; nenhuma ordem, nem na demo; nada de infraestrutura nova. Quotex e Isaac ficam como pesquisa secundária.",
+  "entregaveis": "robo/estudos/e9/rodar_p2.py, robo/estudos/e9/baixar_p2.sh (só o funding) e uma nota de resultado no Vault. Não há outro documento.",
+  "revisao": "O Codex revisa este registro antes de qualquer download ou cálculo. Mudanças depois da revisão entram num adendo datado, sem reescrever este arquivo."
+}

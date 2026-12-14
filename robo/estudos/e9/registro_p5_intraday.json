@@ -1,0 +1,102 @@
+{
+  "id": "P5-intraday-m5-m15",
+  "registrado_em": "2026-12-14T18:00:00+00:00",
+  "registrado_por": "Claude, a pedido do dono (Thiago). Gravado antes de escrever o código e antes de baixar dados do P5.",
+  "estado": "AGUARDA REVISÃO INDEPENDENTE (Codex) e aprovação. Nada roda nos dados reais antes dela.",
+  "pergunta": "Operações completas em futuros USDT-M de BTC, ETH e SOL, com sinal em M5 ou M15 e saída em até 8 h, têm expectativa líquida positiva depois de custo, slippage, funding e latência?",
+
+  "dados": {
+    "velas": "klines de 1 min do perpétuo (data.binance.vision, sem chave), 2021-01 a 2026-01. As de M5 e M15 são montadas a partir delas (UTC, só velas completas)",
+    "funding": "real, já baixado no P3",
+    "aquecimento": "2021-01",
+    "desenvolvimento": "2021-02-01 a 2024-11-30",
+    "conferencia_ja_exposta": "2024-12-01 a 2026-01-31: o P1 e o P2 já leram este trecho com sinais de curto prazo. NÃO é amostra independente; só pode reprovar",
+    "confirmacao": "2026-02-01 a 2026-07-31: não baixada; uma única vez, só com autorização do dono",
+    "selado": "a partir de 2026-08-01: intocado"
+  },
+  "exposicao_previa": "P3 leu velas de 1 h de 2021-2026 (funding e base). Uma rodada interrompida do P4 calculou momentum em 4h/1d sem exibir resultado. No P2, a leitura das velas de 1 min da cópia da A1 (até 2026-11-08) só extraiu o retorno absoluto médio, e isso inclui o período de confirmação e o selado. Os números das regras abaixo foram escolhidos por convenção, sem cálculo sobre dados.",
+
+  "definicoes": {
+    "atr1h": "média do true range das 24 velas de 1 h completas antes do fechamento da vela de sinal",
+    "vela_de_sinal": "vela de 5 min ou de 15 min já fechada",
+    "volume_forte": "volume da vela de sinal > 1,5 x a mediana do volume das velas do mesmo tempo gráfico nas 4 h anteriores",
+    "entrada": "ordem a mercado na abertura da vela de 1 min que começa 1 minuto depois do fechamento da vela de sinal",
+    "piso_do_stop": "a distância do stop nunca é menor que 0,5 x atr1h",
+    "alvo": "múltiplo R da distância entre a entrada e o stop; acionado a mercado (taker), sem supor ordem maker",
+    "mesma_vela": "se a vela de 1 min toca stop e alvo, vale o stop",
+    "saida_por_tempo": "abertura da vela de 1 min no prazo máximo depois da entrada",
+    "uma_posicao": "uma posição por ativo em cada estratégia e tempo gráfico; sinal durante posição é ignorado",
+    "sessoes": "só em dias úteis do fuso local. Ásia: 09:00 Asia/Tokyo (00:00 UTC). Europa: 08:00 Europe/London. EUA: 09:30 America/New_York. Horário de verão pela base de fusos; feriados não são excluídos. 'Na abertura' = a vela de sinal fecha até 60 min depois"
+  },
+
+  "estrategias": {
+    "S1_rompimento_apos_compressao": {
+      "ativos": ["BTCUSDT", "ETHUSDT", "SOLUSDT"],
+      "caixa": "máxima e mínima das 2 h anteriores à vela de sinal",
+      "compressao": "largura da caixa <= percentil 30 das larguras de caixas de 2 h dos 20 dias anteriores",
+      "entrada": "compressão, volume forte e fechamento acima da caixa (compra) ou abaixo (venda)",
+      "stop": "o lado oposto da caixa, com o piso",
+      "alvo": "3R",
+      "prazo_maximo": "8 h",
+      "sessoes": "a estratégia opera a qualquer hora. A separação por sessão é descritiva: não vira candidata nem filtro nesta rodada"
+    },
+    "S2_captura_de_liquidez": {
+      "ativos": ["BTCUSDT", "ETHUSDT", "SOLUSDT"],
+      "nivel": "máxima e mínima do dia UTC anterior",
+      "entrada": "a PRIMEIRA vela do dia que passa do nível. Venda: máxima > máxima anterior e fechamento de volta abaixo dela, com volume forte. Compra: espelho na mínima. Se a primeira vela que passou não atender, não há operação naquele nível naquele dia",
+      "stop": "o extremo da vela de sinal mais 0,1 x atr1h de folga, com o piso",
+      "alvo": "2R",
+      "prazo_maximo": "8 h",
+      "sem_open_interest": "a queda de OI citada na nota de hipóteses fica fora: a hora de publicação do metrics ainda não foi esclarecida (P1)"
+    },
+    "S3_btc_lidera": {
+      "ativos": ["ETHUSDT", "SOLUSDT"],
+      "impulso": "|retorno da vela de sinal do BTC| >= 3 desvios-padrão dos retornos do mesmo tempo gráfico nos 5 dias anteriores",
+      "atraso_do_seguidor": "beta = inclinação dos retornos do seguidor contra os do BTC nos 5 dias anteriores; na vela de sinal, o seguidor andou, na direção do BTC, menos que 0,5 x beta x |retorno do BTC|",
+      "entrada": "no seguidor, na direção do BTC",
+      "stop": "0,75 x atr1h do seguidor",
+      "alvo": "2R",
+      "prazo_maximo": "4 h",
+      "latencia": "o resultado que decide usa 1 min de atraso. Atraso zero é relatado só como diagnóstico: se a vantagem só existir nele, a conclusão é que não é explorável com o que temos. Latência abaixo de 1 min não é medida por este estudo"
+    }
+  },
+
+  "custos": {
+    "taxa": "taker de futuros, 5 bps por lado (hipótese VIP 0)",
+    "slippage": "por lado, inclui spread: BTC 1, ETH 1, SOL 2 bps; stop paga mais 5 bps; salto além do stop sai na abertura",
+    "funding": "real, cobrado ou recebido conforme o lado, se a posição atravessar o horário",
+    "sensibilidade": "(a) taxa e slippage em dobro; (b) atraso de 2 min"
+  },
+
+  "carteira": "risco de 1% do capital da perna até o stop, teto de 1x de exposição; carteira dividida igualmente entre os ativos da estratégia",
+
+  "testes": {
+    "familia_de_testes": "6 = 3 estratégias x {M5, M15}. Bonferroni (alfa 0,05/6). Um conjunto de parâmetros por estratégia; nenhuma busca",
+    "intervalo": "bootstrap circular em blocos de 20 dias do retorno diário líquido, no desenvolvimento",
+    "placebo": "200 deslocamentos dos sinais por um número inteiro de dias (mínimo 30), o que mantém hora do dia, frequência e lado",
+    "relatado_sem_escolha": "lucro líquido, expectativa por operação em bps e em R, acerto, ganho médio sobre perda média, maior queda, operações; por ano, ativo, lado, motivo de saída, sessão, regime do BTC (média de 200 dias, só passado), atraso 0/1/2 min"
+  },
+
+  "veredito_por_estrategia_e_tempo": {
+    "amostra_insuficiente": "menos de 200 operações no desenvolvimento",
+    "candidata": "todos: (1) limite inferior > 0 no desenvolvimento; (2) líquido > 0 na conferência já exposta; (3) líquido > 0 em todos os ativos menos um no máximo (S3: nos dois) e em pelo menos 3 dos 4 anos do desenvolvimento; (4) acima do percentil 95 do placebo; (5) líquido > 0 com custo em dobro e com atraso de 2 min",
+    "inconclusiva_promissora": "líquido > 0 no desenvolvimento e itens 2, 3 e 5 atendidos, sem atender 1 ou 4. Não é aprovação",
+    "sem_vantagem_medida": "o resto. Vale só para estas regras, ativos e período"
+  },
+
+  "confirmacao": "Uma rodada em 2026-02..07 só para o que o dono mandar, com as regras congeladas, correção de Holm sobre tudo o que for enviado de P4 e P5 juntos. Confirma: expectativa líquida com limite inferior unilateral de 95% > 0. Seis meses têm pouco poder: não confirmar não prova ausência",
+
+  "poder_estatistico": "com desvio de cerca de 1,3 R por operação e 6 testes, 1.000 operações enxergam uma expectativa perto de 0,11 R; 200 operações, perto de 0,25 R",
+
+  "rivais": [
+    "deriva do mercado e efeito de hora do dia (placebo por dias inteiros)",
+    "o resultado vem do formato das saídas (placebo com as mesmas saídas)",
+    "vantagem só em um ano de alta volatilidade (quebra por ano)",
+    "ETH e SOL respondem ao BTC dentro do mesmo minuto (atraso 0 contra 1 min)",
+    "BTC, ETH e SOL andam juntos: não são três provas independentes",
+    "slippage real maior em rompimento e em choque"
+  ],
+
+  "fora_de_escopo": "robô, adaptador, C2, A1, motor, estratégias existentes, ordens (nem demo), otimização de parâmetros, famílias novas depois de ver o resultado",
+  "entregaveis": "baixar_p5.sh, rodar_p5.py, testes sintéticos e, depois da aprovação, uma nota no Vault"
+}

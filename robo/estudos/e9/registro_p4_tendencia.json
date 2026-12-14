@@ -1,0 +1,60 @@
+{
+  "id": "P4-tendencia-e-momentum-h4-diario",
+  "registrado_em": "2026-12-14T13:30:00+00:00",
+  "registrado_por": "Claude, a pedido do dono (Thiago). Gravado antes de qualquer cálculo do P4.",
+  "estado": "AGUARDA REVISÃO INDEPENDENTE (Codex). Nada roda nos dados reais antes dela.",
+  "pergunta": "Alguma estratégia completa de tendência (entrada, stop e saída), comprada e vendida em futuros de BTC, ETH e SOL em 4 h ou 1 dia, tem expectativa líquida positiva e consistente entre períodos e ativos?",
+
+  "dados": {
+    "fonte": "já baixados no P3: klines 1h do perpétuo (com volume) e funding, 2021-01 a 2026-01, em robo/dados/binance_vision/carry/. Nenhum download.",
+    "aquecimento": "2021-01-01 a 2021-07-31 (só indicadores)",
+    "desenvolvimento": "2021-08-01 a 2024-12-31",
+    "fora_da_amostra": "2025-01-01 a 2026-01-31",
+    "confirmacao": "2026-02-01 a 2026-07-31: intocada, só para o que for candidata, com autorização do dono",
+    "selado": "a partir de 2026-08-01: intocado"
+  },
+  "exposicao_previa": "Os parâmetros são os de manual, fixados antes de calcular. Quem registra conhece em linhas gerais a história de preços de 2021-2025. O P1 e o P2 leram 2025 (sinais de curto prazo) e o P3 leu 2021-2026 (funding e base). Nenhum mediu tendência. O fora da amostra é, por isso, parcialmente fora da amostra.",
+
+  "familias": {
+    "comum": "sinal no fechamento da vela de 4h ou 1d (UTC); ordem na abertura da hora seguinte; o stop é testado em velas de 1 h e só anda a favor; risco de 1% do capital da perna até o stop inicial, com teto de 1x de exposição; compra e venda; ATR = média de 14 velas. Cada família tem 3 parâmetros, e o resultado é a carteira igualmente dividida entre os 3 parâmetros e os 3 ativos: nenhum parâmetro é escolhido pelo resultado.",
+    "F1_momentum": "entra quando o sinal do retorno de L velas muda (positivo compra, negativo vende); sai quando muda de novo; stop inicial fixo de 3 ATR. L: 1d {20, 60, 120}; 4h {30, 90, 180}",
+    "F2_rompimento": "entra quando o fechamento passa a máxima (compra) ou a mínima (venda) das N velas anteriores; stop inicial de 2 ATR; saída móvel no canal contrário de N/2. N: {20, 55, 100}",
+    "F3_pullback": "tendência: fechamento acima (abaixo) da EMA lenta e EMA lenta subindo (caindo); pullback: alguma das 5 velas anteriores fechou do outro lado da EMA rápida; entrada: fechamento acima da máxima (abaixo da mínima) da vela anterior. Stop na mínima (máxima) das 5 velas, menos (mais) 0,25 ATR; saída móvel a 3 ATR do melhor fechamento. EMAs (rápida, lenta): {(10, 50), (20, 100), (50, 200)}",
+    "F4_rompimento_confirmado": "F2 mais volume da vela > 1,5 x a mediana das 20 anteriores e ATR > mediana do ATR nas 100 anteriores. O ganho da confirmação é medido contra a F2, em diferença pareada"
+  },
+
+  "custos": {
+    "taxa": "taker de futuros, 5 bps por lado (hipótese VIP 0)",
+    "slippage": "por lado: BTC 1, ETH 1, SOL 2 bps; stop paga mais 5 bps; salto além do stop sai na abertura",
+    "funding": "real, cobrado ou recebido conforme o lado",
+    "sensibilidade": "taxa e slippage em dobro; entrada e saída por sinal 1 h atrasadas"
+  },
+
+  "testes": {
+    "familia_de_testes": "8 = 4 famílias x 2 tempos gráficos, na carteira conjunta. Correção de Bonferroni (alfa 0,05/8).",
+    "intervalo": "bootstrap circular em blocos de 20 dias do retorno diário líquido",
+    "placebo": "200 deslocamentos circulares, em dias inteiros (mínimo 30), dos sinais de entrada e saída contra o preço, mantendo frequência, proporção de compra e venda e regras de stop. Separa a tendência capturada da deriva do mercado e do formato das saídas",
+    "quebras_relatadas_sem_escolha": "por ativo, parâmetro, lado (compra e venda), ano, regime (BTC acima ou abaixo da média de 200 dias, só passado), alfa contra comprar e segurar"
+  },
+
+  "veredito_por_familia_e_tempo": {
+    "candidata": "todos: (1) limite inferior > 0 no desenvolvimento; (2) líquido > 0 fora da amostra; (3) líquido > 0 em pelo menos 2 de 3 ativos e 3 de 5 períodos (2021, 2022, 2023, 2024, 2025-01/2026); (4) acima do percentil 95 do placebo no período todo; (5) pelo menos 2 de 3 parâmetros positivos; (6) líquido > 0 com custo em dobro e com atraso; (7) pelo menos 100 operações",
+    "inconclusiva_promissora": "Sharpe anual líquido no período todo >= 0,7 e itens 2, 3, 5 e 6 atendidos, sem atender 1 ou 4. Não é aprovação: fica registrada para medir em dado novo",
+    "sem_vantagem_medida": "o resto. Vale só para estas regras, estes ativos, estes tempos e este período; não diz que tendência ou momentum não funcionam"
+  },
+
+  "poder_estatistico": "Com 3,4 anos de desenvolvimento e 8 testes, o limite inferior só passa de zero com Sharpe anual perto de 1,5 ou mais, acima do que seguir tendência costuma entregar. Por isso existe o veredito inconclusivo. Com 13 meses, o fora da amostra só confere o sinal do resultado.",
+
+  "rivais": [
+    "deriva de alta do mercado cripto (placebo por deslocamento, quebra por lado, alfa contra comprar e segurar)",
+    "o resultado vem do formato das saídas, não da entrada (placebo com as mesmas saídas)",
+    "poucas operações grandes em 2021 (quebra por ano)",
+    "BTC, ETH e SOL andam juntos: os 3 ativos não são 3 provas independentes",
+    "sobrevivência: SOL foi escolhido hoje, depois de ter subido muito",
+    "execução do stop em choque pior que a hipótese"
+  ],
+
+  "fora_de_escopo": "robô, adaptador, C2, A1, estratégias existentes, ordens (nem demo), otimização de parâmetros, novas famílias depois de ver o resultado",
+  "entregaveis": "rodar_p4.py, testes sintéticos e uma nota no Vault",
+  "revisao": "O Codex revisa este registro e o código antes da rodada. Mudanças entram num adendo datado."
+}

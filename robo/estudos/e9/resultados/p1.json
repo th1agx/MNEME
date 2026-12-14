@@ -1,0 +1,1240 @@
+{
+ "registro": "estudos/e9/registro_p1_posicionamento.json",
+ "bloco": [
+  "2024-12-01",
+  "2026-01-31"
+ ],
+ "custo_bps": 10.0,
+ "familia": 24,
+ "celulas": [
+  {
+   "hipotese": "H-POS-1",
+   "ativo": "BTCUSDT",
+   "horizonte_min": 15,
+   "n": 3846,
+   "acerto": 0.4869994799791992,
+   "bruto_bps": -0.09517829119233326,
+   "liquido_bps": -10.095178291192333,
+   "ic95": [
+    -10.907048670291386,
+    -9.292370236136327
+   ],
+   "ic_bonferroni": [
+    -11.371619150336823,
+    -8.886108203800974
+   ],
+   "blocos_liquido_bps": [
+    -8.801542266203507,
+    -11.6031051471848,
+    -10.25492484242423,
+    -9.664782085681624
+   ],
+   "atraso_mais_1min_liquido_bps": -9.924936169911334,
+   "placebo_liquido_bps": -10.164131962416667,
+   "compras": 1300,
+   "passa": false,
+   "sensibilidade": {
+    "S1_limite_bonferroni_200k": {
+     "1": -11.401305884986561,
+     "2": -11.417291649834214,
+     "3": -11.41428121075637
+    },
+    "S1_passa": {
+     "1": false,
+     "2": false,
+     "3": false
+    },
+    "S2_entrada_em_t": {
+     "n": 5076,
+     "liquido_bps": -9.946804619850209,
+     "bruto_bps": 0.05319538014979127,
+     "ic_bonferroni": [
+      -10.953606619919354,
+      -9.015635235418499
+     ],
+     "passa": false
+    },
+    "S3_passa_com_placebo": false
+   }
+  },
+  {
+   "hipotese": "H-POS-1",
+   "ativo": "BTCUSDT",
+   "horizonte_min": 60,
+   "n": 1260,
+   "acerto": 0.45714285714285713,
+   "bruto_bps": -0.734478109928623,
+   "liquido_bps": -10.734478109928624,
+   "ic95": [
+    -13.488900340409824,
+    -7.976888878061044
+   ],
+   "ic_bonferroni": [
+    -15.037299073730894,
+    -6.653292742019747
+   ],
+   "blocos_liquido_bps": [
+    -8.534911652251992,
+    -15.602051655865818,
+    -9.79979038470444,
+    -9.068805417737092
+   ],
+   "atraso_mais_1min_liquido_bps": -10.328545482550737,
+   "placebo_liquido_bps": -9.566204018991138,
+   "compras": 428,
+   "passa": false,
+   "sensibilidade": {
+    "S1_limite_bonferroni_200k": {
+     "1": -15.081536549015977,
+     "2": -15.137736723739776,
+     "3": -15.093926712115364
+    },
+    "S1_passa": {
+     "1": false,
+     "2": false,
+     "3": false
+    },
+    "S2_entrada_em_t": {
+     "n": 1358,
+     "liquido_bps": -9.989254068491158,
+     "bruto_bps": 0.010745931508841483,
+     "ic_bonferroni": [
+      -14.001205940590495,
+      -6.352096143870836
+     ],
+     "passa": false
+    },
+    "S3_passa_com_placebo": false
+   }
+  },
+  {
+   "hipotese": "H-POS-2",
+   "ativo": "BTCUSDT",
+   "horizonte_min": 15,
+   "n": 7509,
+   "acerto": 0.49633772805966175,
+   "bruto_bps": -0.04968487600411221,
+   "liquido_bps": -10.049684876004113,
+   "ic95": [
+    -10.560458150704122,
+    -9.537753375159792
+   ],
+   "ic_bonferroni": [
+    -10.864195373875683,
+    -9.25693483690521
+   ],
+   "blocos_liquido_bps": [
+    -10.537983275332545,
+    -10.446985846155806,
+    -9.620826012581325,
+    -10.049836180743231
+   ],
+   "atraso_mais_1min_liquido_bps": -10.072637691570252,
+   "placebo_liquido_bps": -9.798219770198171,
+   "compras": 3279,
+   "passa": false,
+   "sensibilidade": {
+    "S1_limite_bonferroni_200k": {
+     "1": -10.879401343054116,
+     "2": -10.87594618165578,
+     "3": -10.885713497241904
+    },
+    "S1_passa": {
+     "1": false,
+     "2": false,
+     "3": false
+    },
+    "S2_entrada_em_t": {
+     "n": 9922,
+     "liquido_bps": -9.872598048478114,
+     "bruto_bps": 0.12740195152188594,
+     "ic_bonferroni": [
+      -10.57526443086007,
+      -9.191594709689419
+     ],
+     "passa": false
+    },
+    "S3_passa_com_placebo": false
+   }
+  },
+  {
+   "hipotese": "H-POS-2",
+   "ativo": "BTCUSDT",
+   "horizonte_min": 60,
+   "n": 2457,
+   "acerto": 0.4961334961334961,
+   "bruto_bps": 0.13890680519636017,
+   "liquido_bps": -9.861093194803638,
+   "ic95": [
+    -11.886307067218308,
+    -7.947119034779714
+   ],
+   "ic_bonferroni": [
+    -13.092453360844267,
+    -6.759930489044952
+   ],
+   "blocos_liquido_bps": [
+    -11.859339402146023,
+    -10.497558372757803,
+    -8.127837625146288,
+    -10.746355671437364
+   ],
+   "atraso_mais_1min_liquido_bps": -9.864037912239214,
+   "placebo_liquido_bps": -11.276224861222587,
+   "compras": 1079,
+   "passa": false,
+   "sensibilidade": {
+    "S1_limite_bonferroni_200k": {
+     "1": -12.953487437895411,
+     "2": -12.934599930314599,
+     "3": -12.95172776126719
+    },
+    "S1_passa": {
+     "1": false,
+     "2": false,
+     "3": false
+    },
+    "S2_entrada_em_t": {
+     "n": 2645,
+     "liquido_bps": -9.773815951780238,
+     "bruto_bps": 0.22618404821976218,
+     "ic_bonferroni": [
+      -12.502379167599225,
+      -6.92788432125087
+     ],
+     "passa": false
+    },
+    "S3_passa_com_placebo": false
+   }
+  },
+  {
+   "hipotese": "H-OI-1",
+   "ativo": "BTCUSDT",
+   "horizonte_min": 15,
+   "n": 529,
+   "acerto": 0.502835538752363,
+   "bruto_bps": -0.8111535370918064,
+   "liquido_bps": -10.811153537091807,
+   "ic95": [
+    -14.221383240301456,
+    -7.461307872014145
+   ],
+   "ic_bonferroni": [
+    -15.858755275347479,
+    -5.657899406401239
+   ],
+   "blocos_liquido_bps": [
+    -9.244510229888483,
+    -11.650502308669363,
+    -7.791224730816388,
+    -13.886102793893697
+   ],
+   "atraso_mais_1min_liquido_bps": -12.480301245452434,
+   "placebo_liquido_bps": -10.335867486707755,
+   "compras": 296,
+   "linha_de_base_liquido_bps": -10.11632171236871,
+   "linha_de_base_n": 3275,
+   "passa": false,
+   "sensibilidade": {
+    "S1_limite_bonferroni_200k": {
+     "1": -16.11182855346014,
+     "2": -16.17932839844899,
+     "3": -16.086860306587734
+    },
+    "S1_passa": {
+     "1": false,
+     "2": false,
+     "3": false
+    },
+    "S2_entrada_em_t": {
+     "n": 562,
+     "liquido_bps": -10.609093022074116,
+     "bruto_bps": -0.6090930220741173,
+     "ic_bonferroni": [
+      -15.653493136657746,
+      -5.5756914171888035
+     ],
+     "passa": false
+    },
+    "S3_passa_com_placebo": false
+   }
+  },
+  {
+   "hipotese": "H-OI-1",
+   "ativo": "BTCUSDT",
+   "horizonte_min": 60,
+   "n": 455,
+   "acerto": 0.5208791208791209,
+   "bruto_bps": 0.8874184356324669,
+   "liquido_bps": -9.112581564367533,
+   "ic95": [
+    -16.118516925873926,
+    -1.601862439057568
+   ],
+   "ic_bonferroni": [
+    -20.21730726315498,
+    2.1417748863630113
+   ],
+   "blocos_liquido_bps": [
+    4.62217969792322,
+    -14.20187839601406,
+    -11.59155965898853,
+    -16.558104767875644
+   ],
+   "atraso_mais_1min_liquido_bps": -9.910876096344186,
+   "placebo_liquido_bps": -10.870594766529887,
+   "compras": 263,
+   "linha_de_base_liquido_bps": -10.37446284801555,
+   "linha_de_base_n": 2031,
+   "passa": false,
+   "sensibilidade": {
+    "S1_limite_bonferroni_200k": {
+     "1": -20.281262483498423,
+     "2": -20.238034179560326,
+     "3": -20.133702445790075
+    },
+    "S1_passa": {
+     "1": false,
+     "2": false,
+     "3": false
+    },
+    "S2_entrada_em_t": {
+     "n": 458,
+     "liquido_bps": -8.325995061442036,
+     "bruto_bps": 1.6740049385579647,
+     "ic_bonferroni": [
+      -20.75202063105427,
+      4.1504176089070475
+     ],
+     "passa": false
+    },
+    "S3_passa_com_placebo": false
+   }
+  },
+  {
+   "hipotese": "H-DEPTH-1",
+   "ativo": "BTCUSDT",
+   "horizonte_min": 15,
+   "n": 2819,
+   "acerto": 0.521106775452288,
+   "bruto_bps": 0.46637124204011704,
+   "liquido_bps": -9.533628757959884,
+   "ic95": [
+    -10.67139872074387,
+    -8.32032165556287
+   ],
+   "ic_bonferroni": [
+    -11.188861029854145,
+    -7.606972324941302
+   ],
+   "blocos_liquido_bps": [
+    -8.304558474733195,
+    -10.477508895770256,
+    -7.903251677274142,
+    -11.274591959135398
+   ],
+   "atraso_mais_1min_liquido_bps": -9.660297962176015,
+   "placebo_liquido_bps": -9.563977716118337,
+   "compras": 1488,
+   "passa": false,
+   "sensibilidade": {
+    "S1_limite_bonferroni_200k": {
+     "1": -11.283207784431752,
+     "2": -11.278224561209637,
+     "3": -11.28693105357393
+    },
+    "S1_passa": {
+     "1": false,
+     "2": false,
+     "3": false
+    },
+    "S2_entrada_em_t": {
+     "n": 3369,
+     "liquido_bps": -9.0761817599097,
+     "bruto_bps": 0.9238182400903,
+     "ic_bonferroni": [
+      -10.396789817492083,
+      -7.574425875961099
+     ],
+     "passa": false
+    },
+    "S3_passa_com_placebo": false
+   }
+  },
+  {
+   "hipotese": "H-DEPTH-1",
+   "ativo": "BTCUSDT",
+   "horizonte_min": 60,
+   "n": 1432,
+   "acerto": 0.5237430167597765,
+   "bruto_bps": 1.0323704478730245,
+   "liquido_bps": -8.967629552126976,
+   "ic95": [
+    -11.856726906128074,
+    -6.0158891101908285
+   ],
+   "ic_bonferroni": [
+    -13.73102679984481,
+    -4.192531776678117
+   ],
+   "blocos_liquido_bps": [
+    -7.974532518373981,
+    -8.019718757516923,
+    -9.091127395227117,
+    -10.48226499524456
+   ],
+   "atraso_mais_1min_liquido_bps": -8.42113247681907,
+   "placebo_liquido_bps": -8.661974547257408,
+   "compras": 761,
+   "passa": false,
+   "sensibilidade": {
+    "S1_limite_bonferroni_200k": {
+     "1": -13.539769839480382,
+     "2": -13.557463354213201,
+     "3": -13.5085069071331
+    },
+    "S1_passa": {
+     "1": false,
+     "2": false,
+     "3": false
+    },
+    "S2_entrada_em_t": {
+     "n": 1489,
+     "liquido_bps": -9.057974599832958,
+     "bruto_bps": 0.9420254001670434,
+     "ic_bonferroni": [
+      -13.572134083429466,
+      -3.946041940808981
+     ],
+     "passa": false
+    },
+    "S3_passa_com_placebo": false
+   }
+  },
+  {
+   "hipotese": "H-POS-1",
+   "ativo": "ETHUSDT",
+   "horizonte_min": 15,
+   "n": 3531,
+   "acerto": 0.4876805437553101,
+   "bruto_bps": 0.34327905225606775,
+   "liquido_bps": -9.656720947743931,
+   "ic95": [
+    -10.872658562675394,
+    -8.496175275185795
+   ],
+   "ic_bonferroni": [
+    -11.534152864736386,
+    -7.861452084560518
+   ],
+   "blocos_liquido_bps": [
+    -10.078521167430585,
+    -9.278405518368388,
+    -9.275965283840211,
+    -10.035770154689693
+   ],
+   "atraso_mais_1min_liquido_bps": -9.585212800792123,
+   "placebo_liquido_bps": -10.609080065376697,
+   "compras": 1445,
+   "passa": false,
+   "sensibilidade": {
+    "S1_limite_bonferroni_200k": {
+     "1": -11.560591828424503,
+     "2": -11.570311811756737,
+     "3": -11.588436085111727
+    },
+    "S1_passa": {
+     "1": false,
+     "2": false,
+     "3": false
+    },
+    "S2_entrada_em_t": {
+     "n": 4667,
+     "liquido_bps": -9.296287260730976,
+     "bruto_bps": 0.7037127392690239,
+     "ic_bonferroni": [
+      -10.963710275444148,
+      -7.456185257483049
+     ],
+     "passa": false
+    },
+    "S3_passa_com_placebo": false
+   }
+  },
+  {
+   "hipotese": "H-POS-1",
+   "ativo": "ETHUSDT",
+   "horizonte_min": 60,
+   "n": 1177,
+   "acerto": 0.48343245539507224,
+   "bruto_bps": 2.8929441281484625,
+   "liquido_bps": -7.107055871851538,
+   "ic95": [
+    -11.567280827231706,
+    -2.6137401578273938
+   ],
+   "ic_bonferroni": [
+    -13.81029919749086,
+    -0.4265057853510888
+   ],
+   "blocos_liquido_bps": [
+    -5.920581164997307,
+    -4.796866845670946,
+    -5.350274451386585,
+    -11.395962734509329
+   ],
+   "atraso_mais_1min_liquido_bps": -6.223578135446885,
+   "placebo_liquido_bps": -12.955461380754159,
+   "compras": 483,
+   "passa": false,
+   "sensibilidade": {
+    "S1_limite_bonferroni_200k": {
+     "1": -14.06607869816911,
+     "2": -14.139420167904369,
+     "3": -14.125492343753562
+    },
+    "S1_passa": {
+     "1": false,
+     "2": false,
+     "3": false
+    },
+    "S2_entrada_em_t": {
+     "n": 1264,
+     "liquido_bps": -6.579485337379756,
+     "bruto_bps": 3.4205146626202443,
+     "ic_bonferroni": [
+      -12.755189947570225,
+      -0.5578880702309841
+     ],
+     "passa": false
+    },
+    "S3_passa_com_placebo": false
+   }
+  },
+  {
+   "hipotese": "H-POS-2",
+   "ativo": "ETHUSDT",
+   "horizonte_min": 15,
+   "n": 7696,
+   "acerto": 0.5011694386694386,
+   "bruto_bps": 0.8863962656783504,
+   "liquido_bps": -9.113603734321648,
+   "ic95": [
+    -10.097556987167833,
+    -8.05126822253836
+   ],
+   "ic_bonferroni": [
+    -10.635677405593718,
+    -7.437769120291268
+   ],
+   "blocos_liquido_bps": [
+    -9.938793283337136,
+    -7.797616669727618,
+    -8.288521850232993,
+    -10.375178400168997
+   ],
+   "atraso_mais_1min_liquido_bps": -8.715602474605951,
+   "placebo_liquido_bps": -10.809570523060593,
+   "compras": 3542,
+   "passa": false,
+   "sensibilidade": {
+    "S1_limite_bonferroni_200k": {
+     "1": -10.650329016420187,
+     "2": -10.644680073934452,
+     "3": -10.63384015493252
+    },
+    "S1_passa": {
+     "1": false,
+     "2": false,
+     "3": false
+    },
+    "S2_entrada_em_t": {
+     "n": 10170,
+     "liquido_bps": -8.754310667657855,
+     "bruto_bps": 1.2456893323421452,
+     "ic_bonferroni": [
+      -10.017939093422003,
+      -7.2457836690321225
+     ],
+     "passa": false
+    },
+    "S3_passa_com_placebo": false
+   }
+  },
+  {
+   "hipotese": "H-POS-2",
+   "ativo": "ETHUSDT",
+   "horizonte_min": 60,
+   "n": 2546,
+   "acerto": 0.507069913589945,
+   "bruto_bps": 4.1568045195954735,
+   "liquido_bps": -5.8431954804045265,
+   "ic95": [
+    -8.977443893130475,
+    -2.591328544694178
+   ],
+   "ic_bonferroni": [
+    -10.681839970356403,
+    -0.6964664158346605
+   ],
+   "blocos_liquido_bps": [
+    -8.108500284306977,
+    -3.0560851599537524,
+    -4.630478428946181,
+    -7.576143318756037
+   ],
+   "atraso_mais_1min_liquido_bps": -6.157640826595383,
+   "placebo_liquido_bps": -13.43744384708197,
+   "compras": 1179,
+   "passa": false,
+   "sensibilidade": {
+    "S1_limite_bonferroni_200k": {
+     "1": -10.75211149541719,
+     "2": -10.811868686531254,
+     "3": -10.832915664589668
+    },
+    "S1_passa": {
+     "1": false,
+     "2": false,
+     "3": false
+    },
+    "S2_entrada_em_t": {
+     "n": 2755,
+     "liquido_bps": -5.662218557619268,
+     "bruto_bps": 4.337781442380732,
+     "ic_bonferroni": [
+      -10.20138879102007,
+      -0.44678637301361795
+     ],
+     "passa": false
+    },
+    "S3_passa_com_placebo": false
+   }
+  },
+  {
+   "hipotese": "H-OI-1",
+   "ativo": "ETHUSDT",
+   "horizonte_min": 15,
+   "n": 572,
+   "acerto": 0.5034965034965035,
+   "bruto_bps": -2.4014778094024756,
+   "liquido_bps": -12.401477809402476,
+   "ic95": [
+    -17.572049055285508,
+    -7.406302849757276
+   ],
+   "ic_bonferroni": [
+    -20.176610927151902,
+    -4.208274254629886
+   ],
+   "blocos_liquido_bps": [
+    -3.1050001703558032,
+    -14.555475685061031,
+    -15.595129526122932,
+    -16.11012145168371
+   ],
+   "atraso_mais_1min_liquido_bps": -14.264252410269396,
+   "placebo_liquido_bps": -8.78262590562856,
+   "compras": 388,
+   "linha_de_base_liquido_bps": -10.511101598862295,
+   "linha_de_base_n": 3223,
+   "passa": false,
+   "sensibilidade": {
+    "S1_limite_bonferroni_200k": {
+     "1": -20.755939243556085,
+     "2": -20.61186501390788,
+     "3": -20.64536651347359
+    },
+    "S1_passa": {
+     "1": false,
+     "2": false,
+     "3": false
+    },
+    "S2_entrada_em_t": {
+     "n": 606,
+     "liquido_bps": -12.929859686970415,
+     "bruto_bps": -2.929859686970416,
+     "ic_bonferroni": [
+      -21.309931882564236,
+      -4.368137072190745
+     ],
+     "passa": false
+    },
+    "S3_passa_com_placebo": false
+   }
+  },
+  {
+   "hipotese": "H-OI-1",
+   "ativo": "ETHUSDT",
+   "horizonte_min": 60,
+   "n": 501,
+   "acerto": 0.5329341317365269,
+   "bruto_bps": -1.5825651013720956,
+   "liquido_bps": -11.582565101372094,
+   "ic95": [
+    -21.549516966349263,
+    -2.0734931719599707
+   ],
+   "ic_bonferroni": [
+    -27.888594800204764,
+    3.6049825629290053
+   ],
+   "blocos_liquido_bps": [
+    4.730559803366184,
+    -16.185701848966634,
+    -23.096256076980975,
+    -11.741515201803562
+   ],
+   "atraso_mais_1min_liquido_bps": -11.285192158792807,
+   "placebo_liquido_bps": -4.368962006359275,
+   "compras": 343,
+   "linha_de_base_liquido_bps": -10.959459179156365,
+   "linha_de_base_n": 2082,
+   "passa": false,
+   "sensibilidade": {
+    "S1_limite_bonferroni_200k": {
+     "1": -26.889712874069915,
+     "2": -27.08454911800978,
+     "3": -27.142239637152453
+    },
+    "S1_passa": {
+     "1": false,
+     "2": false,
+     "3": false
+    },
+    "S2_entrada_em_t": {
+     "n": 507,
+     "liquido_bps": -10.030116301405267,
+     "bruto_bps": -0.0301163014052681,
+     "ic_bonferroni": [
+      -25.595252530317318,
+      4.791217229801451
+     ],
+     "passa": false
+    },
+    "S3_passa_com_placebo": false
+   }
+  },
+  {
+   "hipotese": "H-DEPTH-1",
+   "ativo": "ETHUSDT",
+   "horizonte_min": 15,
+   "n": 3135,
+   "acerto": 0.5467304625199362,
+   "bruto_bps": 1.7500908008401175,
+   "liquido_bps": -8.249909199159882,
+   "ic95": [
+    -9.818624504575014,
+    -6.742407059337844
+   ],
+   "ic_bonferroni": [
+    -10.495593717770177,
+    -5.698573288221862
+   ],
+   "blocos_liquido_bps": [
+    -9.470238205457292,
+    -8.45428842528686,
+    -7.753217972318245,
+    -7.48774223167041
+   ],
+   "atraso_mais_1min_liquido_bps": -7.9901950666209585,
+   "placebo_liquido_bps": -9.437186141332,
+   "compras": 1552,
+   "passa": false,
+   "sensibilidade": {
+    "S1_limite_bonferroni_200k": {
+     "1": -10.72846647267783,
+     "2": -10.728292624177532,
+     "3": -10.7283039063849
+    },
+    "S1_passa": {
+     "1": false,
+     "2": false,
+     "3": false
+    },
+    "S2_entrada_em_t": {
+     "n": 3715,
+     "liquido_bps": -7.909033060855616,
+     "bruto_bps": 2.0909669391443844,
+     "ic_bonferroni": [
+      -10.182016431587165,
+      -5.6253264144362065
+     ],
+     "passa": false
+    },
+    "S3_passa_com_placebo": false
+   }
+  },
+  {
+   "hipotese": "H-DEPTH-1",
+   "ativo": "ETHUSDT",
+   "horizonte_min": 60,
+   "n": 1653,
+   "acerto": 0.543254688445251,
+   "bruto_bps": 1.7362075894603617,
+   "liquido_bps": -8.263792410539638,
+   "ic95": [
+    -12.11167751501091,
+    -4.360627725916746
+   ],
+   "ic_bonferroni": [
+    -14.734012804742425,
+    -2.000510624418579
+   ],
+   "blocos_liquido_bps": [
+    -10.880223052347253,
+    -8.168733190986906,
+    -4.1092614145353545,
+    -9.204778242104394
+   ],
+   "atraso_mais_1min_liquido_bps": -8.36718646609856,
+   "placebo_liquido_bps": -7.728949533125092,
+   "compras": 859,
+   "passa": false,
+   "sensibilidade": {
+    "S1_limite_bonferroni_200k": {
+     "1": -14.435018016874455,
+     "2": -14.514342344895969,
+     "3": -14.456986999084853
+    },
+    "S1_passa": {
+     "1": false,
+     "2": false,
+     "3": false
+    },
+    "S2_entrada_em_t": {
+     "n": 1723,
+     "liquido_bps": -9.243888037531947,
+     "bruto_bps": 0.7561119624680527,
+     "ic_bonferroni": [
+      -15.805888482412334,
+      -3.28449820166376
+     ],
+     "passa": false
+    },
+    "S3_passa_com_placebo": false
+   }
+  },
+  {
+   "hipotese": "H-POS-1",
+   "ativo": "SOLUSDT",
+   "horizonte_min": 15,
+   "n": 3805,
+   "acerto": 0.48515111695137975,
+   "bruto_bps": -0.14544709373613027,
+   "liquido_bps": -10.14544709373613,
+   "ic95": [
+    -11.539152168130727,
+    -8.743991788418866
+   ],
+   "ic_bonferroni": [
+    -12.346252860816001,
+    -7.939274656315344
+   ],
+   "blocos_liquido_bps": [
+    -8.704981190783387,
+    -10.346671028147439,
+    -10.707885520180792,
+    -10.817055878716173
+   ],
+   "atraso_mais_1min_liquido_bps": -9.665237375108266,
+   "placebo_liquido_bps": -9.896323887117676,
+   "compras": 1925,
+   "passa": false,
+   "sensibilidade": {
+    "S1_limite_bonferroni_200k": {
+     "1": -12.351422386213038,
+     "2": -12.343233710859876,
+     "3": -12.332640297240742
+    },
+    "S1_passa": {
+     "1": false,
+     "2": false,
+     "3": false
+    },
+    "S2_entrada_em_t": {
+     "n": 4994,
+     "liquido_bps": -9.297407391356494,
+     "bruto_bps": 0.7025926086435067,
+     "ic_bonferroni": [
+      -11.250832222707889,
+      -7.202449167924025
+     ],
+     "passa": false
+    },
+    "S3_passa_com_placebo": false
+   }
+  },
+  {
+   "hipotese": "H-POS-1",
+   "ativo": "SOLUSDT",
+   "horizonte_min": 60,
+   "n": 1272,
+   "acerto": 0.47562893081761004,
+   "bruto_bps": 2.0953820771640377,
+   "liquido_bps": -7.904617922835963,
+   "ic95": [
+    -12.851630968267672,
+    -2.832021599570345
+   ],
+   "ic_bonferroni": [
+    -15.653865539760824,
+    0.005224886648705462
+   ],
+   "blocos_liquido_bps": [
+    -2.734384763307052,
+    -10.524512089167,
+    -8.285486208686073,
+    -11.06045184663416
+   ],
+   "atraso_mais_1min_liquido_bps": -7.711816433054404,
+   "placebo_liquido_bps": -9.311674069463656,
+   "compras": 626,
+   "passa": false,
+   "sensibilidade": {
+    "S1_limite_bonferroni_200k": {
+     "1": -15.951828368356534,
+     "2": -16.039875836706177,
+     "3": -15.862389785652804
+    },
+    "S1_passa": {
+     "1": false,
+     "2": false,
+     "3": false
+    },
+    "S2_entrada_em_t": {
+     "n": 1367,
+     "liquido_bps": -6.849780329778964,
+     "bruto_bps": 3.150219670221036,
+     "ic_bonferroni": [
+      -14.710806853246936,
+      0.3450755326580941
+     ],
+     "passa": false
+    },
+    "S3_passa_com_placebo": false
+   }
+  },
+  {
+   "hipotese": "H-POS-2",
+   "ativo": "SOLUSDT",
+   "horizonte_min": 15,
+   "n": 11646,
+   "acerto": 0.49888373690537524,
+   "bruto_bps": 0.8198236696630078,
+   "liquido_bps": -9.180176330336993,
+   "ic95": [
+    -9.986226106115156,
+    -8.38415158034535
+   ],
+   "ic_bonferroni": [
+    -10.477421550268902,
+    -7.856795239043693
+   ],
+   "blocos_liquido_bps": [
+    -8.252991027279192,
+    -9.747041133964723,
+    -8.812572263746594,
+    -10.074450591372896
+   ],
+   "atraso_mais_1min_liquido_bps": -9.371383976172147,
+   "placebo_liquido_bps": -10.319041260742258,
+   "compras": 5510,
+   "passa": false,
+   "sensibilidade": {
+    "S1_limite_bonferroni_200k": {
+     "1": -10.44113751793504,
+     "2": -10.490054825244476,
+     "3": -10.451315785715737
+    },
+    "S1_passa": {
+     "1": false,
+     "2": false,
+     "3": false
+    },
+    "S2_entrada_em_t": {
+     "n": 15409,
+     "liquido_bps": -9.244733012335153,
+     "bruto_bps": 0.7552669876648446,
+     "ic_bonferroni": [
+      -10.32411421340326,
+      -8.12025218215973
+     ],
+     "passa": false
+    },
+    "S3_passa_com_placebo": false
+   }
+  },
+  {
+   "hipotese": "H-POS-2",
+   "ativo": "SOLUSDT",
+   "horizonte_min": 60,
+   "n": 3773,
+   "acerto": 0.5019878081102571,
+   "bruto_bps": 3.192523777436045,
+   "liquido_bps": -6.807476222563955,
+   "ic95": [
+    -9.652395619648756,
+    -3.9819603249734623
+   ],
+   "ic_bonferroni": [
+    -11.12703404105171,
+    -2.5265164335038506
+   ],
+   "blocos_liquido_bps": [
+    -1.1034555358843652,
+    -9.441819718932207,
+    -7.002005958351667,
+    -10.493016348747663
+   ],
+   "atraso_mais_1min_liquido_bps": -7.540715146828503,
+   "placebo_liquido_bps": -9.376380644780177,
+   "compras": 1780,
+   "passa": false,
+   "sensibilidade": {
+    "S1_limite_bonferroni_200k": {
+     "1": -11.246623841545793,
+     "2": -11.260498890939935,
+     "3": -11.297945053187473
+    },
+    "S1_passa": {
+     "1": false,
+     "2": false,
+     "3": false
+    },
+    "S2_entrada_em_t": {
+     "n": 4065,
+     "liquido_bps": -6.588551885594764,
+     "bruto_bps": 3.411448114405237,
+     "ic_bonferroni": [
+      -11.016375266872405,
+      -1.780259925140664
+     ],
+     "passa": false
+    },
+    "S3_passa_com_placebo": false
+   }
+  },
+  {
+   "hipotese": "H-OI-1",
+   "ativo": "SOLUSDT",
+   "horizonte_min": 15,
+   "n": 456,
+   "acerto": 0.5263157894736842,
+   "bruto_bps": -2.2662224250972614,
+   "liquido_bps": -12.266222425097261,
+   "ic95": [
+    -25.225851057402558,
+    -0.9974600716460968
+   ],
+   "ic_bonferroni": [
+    -34.41927364431612,
+    3.6139299809478374
+   ],
+   "blocos_liquido_bps": [
+    -7.392940362438296,
+    2.636879501794894,
+    -30.9838388754197,
+    -13.738419931713977
+   ],
+   "atraso_mais_1min_liquido_bps": -10.11030833153863,
+   "placebo_liquido_bps": -12.316836694039267,
+   "compras": 289,
+   "linha_de_base_liquido_bps": -10.765598402011332,
+   "linha_de_base_n": 3232,
+   "passa": false,
+   "sensibilidade": {
+    "S1_limite_bonferroni_200k": {
+     "1": -34.721121357360865,
+     "2": -34.587512115049336,
+     "3": -34.80911628843587
+    },
+    "S1_passa": {
+     "1": false,
+     "2": false,
+     "3": false
+    },
+    "S2_entrada_em_t": {
+     "n": 474,
+     "liquido_bps": -9.319774951920593,
+     "bruto_bps": 0.6802250480794106,
+     "ic_bonferroni": [
+      -30.546817631571912,
+      6.7117604219528095
+     ],
+     "passa": false
+    },
+    "S3_passa_com_placebo": false
+   }
+  },
+  {
+   "hipotese": "H-OI-1",
+   "ativo": "SOLUSDT",
+   "horizonte_min": 60,
+   "n": 396,
+   "acerto": 0.5151515151515151,
+   "bruto_bps": 1.4222368286351443,
+   "liquido_bps": -8.57776317136486,
+   "ic95": [
+    -22.653117416556377,
+    4.990579152455859
+   ],
+   "ic_bonferroni": [
+    -31.407831151720245,
+    12.694800739602051
+   ],
+   "blocos_liquido_bps": [
+    -1.2376439999539812,
+    11.42072752302993,
+    -20.265713245514984,
+    -23.547622923055894
+   ],
+   "atraso_mais_1min_liquido_bps": -8.803837821663185,
+   "placebo_liquido_bps": -10.258332334153357,
+   "compras": 251,
+   "linha_de_base_liquido_bps": -7.3294655370572555,
+   "linha_de_base_n": 2066,
+   "passa": false,
+   "sensibilidade": {
+    "S1_limite_bonferroni_200k": {
+     "1": -30.552869255217814,
+     "2": -30.565953573758694,
+     "3": -30.5841649969621
+    },
+    "S1_passa": {
+     "1": false,
+     "2": false,
+     "3": false
+    },
+    "S2_entrada_em_t": {
+     "n": 398,
+     "liquido_bps": -4.862616364119471,
+     "bruto_bps": 5.137383635880529,
+     "ic_bonferroni": [
+      -24.785073265289338,
+      16.47461161351279
+     ],
+     "passa": false
+    },
+    "S3_passa_com_placebo": false
+   }
+  },
+  {
+   "hipotese": "H-DEPTH-1",
+   "ativo": "SOLUSDT",
+   "horizonte_min": 15,
+   "n": 3105,
+   "acerto": 0.5181964573268921,
+   "bruto_bps": 2.264467743869754,
+   "liquido_bps": -7.735532256130248,
+   "ic95": [
+    -10.426252505546225,
+    -4.321001312711828
+   ],
+   "ic_bonferroni": [
+    -11.48159110774686,
+    -1.7365597349198318
+   ],
+   "blocos_liquido_bps": [
+    -8.74556043152701,
+    -10.645332416502024,
+    -2.4421925032668845,
+    -9.409353337544845
+   ],
+   "atraso_mais_1min_liquido_bps": -8.561528657190813,
+   "placebo_liquido_bps": -10.167644314703814,
+   "compras": 1555,
+   "passa": false,
+   "sensibilidade": {
+    "S1_limite_bonferroni_200k": {
+     "1": -11.595266363115401,
+     "2": -11.56134361095914,
+     "3": -11.597894247754619
+    },
+    "S1_passa": {
+     "1": false,
+     "2": false,
+     "3": false
+    },
+    "S2_entrada_em_t": {
+     "n": 3628,
+     "liquido_bps": -8.140355694341043,
+     "bruto_bps": 1.8596443056589567,
+     "ic_bonferroni": [
+      -10.970820963393317,
+      -5.255679157911109
+     ],
+     "passa": false
+    },
+    "S3_passa_com_placebo": false
+   }
+  },
+  {
+   "hipotese": "H-DEPTH-1",
+   "ativo": "SOLUSDT",
+   "horizonte_min": 60,
+   "n": 1703,
+   "acerto": 0.5273047563123899,
+   "bruto_bps": 6.073277000825781,
+   "liquido_bps": -3.9267229991742187,
+   "ic95": [
+    -9.591698514895683,
+    2.178214405087595
+   ],
+   "ic_bonferroni": [
+    -12.848034214114437,
+    5.909710598747094
+   ],
+   "blocos_liquido_bps": [
+    9.622482020567514,
+    -9.973579802122483,
+    0.5160262187877482,
+    -16.54408557617683
+   ],
+   "atraso_mais_1min_liquido_bps": -4.991873085225955,
+   "placebo_liquido_bps": -8.583637483281903,
+   "compras": 883,
+   "passa": false,
+   "sensibilidade": {
+    "S1_limite_bonferroni_200k": {
+     "1": -12.52126980946137,
+     "2": -12.519305713800868,
+     "3": -12.61104509324918
+    },
+    "S1_passa": {
+     "1": false,
+     "2": false,
+     "3": false
+    },
+    "S2_entrada_em_t": {
+     "n": 1774,
+     "liquido_bps": -4.374323305728552,
+     "bruto_bps": 5.625676694271447,
+     "ic_bonferroni": [
+      -12.282432117934372,
+      4.385836894323674
+     ],
+     "passa": false
+    },
+    "S3_passa_com_placebo": false
+   }
+  }
+ ],
+ "cobertura": {
+  "BTCUSDT": {
+   "velas": 614880,
+   "metrics": 122973,
+   "fotos_livro": 1204022
+  },
+  "ETHUSDT": {
+   "velas": 614880,
+   "metrics": 122973,
+   "fotos_livro": 1204022
+  },
+  "SOLUSDT": {
+   "velas": 614880,
+   "metrics": 122973,
+   "fotos_livro": 1201202
+  }
+ }
+}

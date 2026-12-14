@@ -1,0 +1,63 @@
+{
+  "id": "P1-posicionamento-e-liquidez",
+  "registrado_em": "2026-12-13T21:30:00+00:00",
+  "registrado_por": "Claude, a pedido do dono (Thiago), antes de baixar ou olhar qualquer dado abaixo",
+  "motivo": "Buscar assimetria em vez de prever direção pelo preço. O Vault registra que livro, liquidações, funding e open interest nunca foram testados com histórico (só com coleta ao vivo curta). A Binance publica esse histórico oficial em data.binance.vision.",
+  "tipo_de_afirmacao": "previsão (associação), não causal",
+  "dados": {
+    "fonte": "data.binance.vision, futuros USDⓈ-M: metrics (open interest, long/short de top traders por conta e por posição, long/short da multidão, taker ratio; 5 min), bookDepth (profundidade em ±1 a 5% do preço, ~30 s) e klines 1m do perpétuo",
+    "ativos": ["BTCUSDT", "ETHUSDT", "SOLUSDT"],
+    "exploracao": "2024-12-01 a 2026-01-31 (só este bloco é lido agora)",
+    "confirmacao": "2026-02-01 a 2026-07-31, intocada; aberta uma única vez, só para o que passar no critério",
+    "selado": "a partir de 2026-08-01, intocado"
+  },
+  "disponibilidade": "um valor de metrics marcado em t só é usado a partir de t + 5 min; a profundidade é a última foto com hora <= t. A entrada é a abertura da vela de 1 min seguinte à decisão. Z-scores usam média e desvio só dos 7 dias anteriores.",
+  "hipoteses": {
+    "H-POS-1": {
+      "hipotese": "Multidão aglomerada perde: quando a razão long/short das contas (count_long_short_ratio) está extrema, o preço tende a ir contra a multidão.",
+      "regra": "z da razão > 2: vende; z < -2: compra",
+      "previsao": "retorno líquido médio > 0 contra a multidão",
+      "derruba": "retorno líquido <= 0 ou igual ao placebo"
+    },
+    "H-POS-2": {
+      "hipotese": "Top traders sabem mais que a multidão: quando a posição dos top traders (sum_toptrader_long_short_ratio) diverge da multidão (count_long_short_ratio), o preço segue os top traders.",
+      "regra": "d = z(top por posição) - z(multidão); d > 2: compra; d < -2: vende",
+      "previsao": "retorno líquido médio > 0 a favor dos top traders",
+      "derruba": "retorno líquido <= 0 ou igual ao placebo"
+    },
+    "H-OI-1": {
+      "hipotese": "Liquidação em cascata esgota o movimento: queda forte de open interest junto com movimento forte de preço marca posições forçadas a sair, e o preço volta.",
+      "regra": "variação de 15 min do OI com z < -2 e retorno de 15 min com |z| > 2: opera contra o retorno de 15 min",
+      "previsao": "retorno líquido > 0 E acima da linha de base (a mesma reversão só pelo preço, sem a condição do OI)",
+      "derruba": "não supera a linha de base: então é só reversão de preço, já testada (Q2, F1)"
+    },
+    "H-DEPTH-1": {
+      "hipotese": "Desequilíbrio de liquidez perto do preço prevê o lado: mais ordens de compra que de venda em ±1% empurra o preço para cima.",
+      "regra": "desequilíbrio = (compra - venda)/(compra + venda) em notional até 1%; z > 2: compra; z < -2: vende",
+      "previsao": "retorno líquido médio > 0 a favor do lado mais pesado",
+      "derruba": "retorno líquido <= 0 ou igual ao placebo"
+    }
+  },
+  "fora_do_teste": "taker ratio (já coberto pelo fluxo de agressão no M2, negativo) e base/premium (estudo de arbitragem de 07/11, negativo)",
+  "horizontes_min": [15, 60],
+  "liquidacao": "entra na abertura do minuto seguinte à decisão e sai no fechamento do último minuto do prazo; sem sobreposição: depois de entrar, o mesmo sinal no mesmo ativo espera a saída",
+  "custo": "10 bps por operação (taker 0,05% por ponta, tabela VIP0 dos futuros USDⓈ-M). Hipótese de tabela, não medida; slippage não incluído.",
+  "medida": "retorno líquido médio em bps por operação; IC por bootstrap de dias inteiros (5000 sorteios); acerto como medida secundária",
+  "familia": "4 hipóteses x 3 ativos x 2 horizontes = 24 células",
+  "criterio": "uma célula segue para a confirmação se: n >= 200; limite inferior do IC, corrigido por Bonferroni (alfa 0,05/24), do retorno líquido > 0; retorno líquido > 0 em pelo menos 3 de 4 blocos de tempo iguais; continua > 0 com 1 minuto a mais de atraso; e, no H-OI-1, supera a linha de base",
+  "controles": [
+    "placebo: o mesmo sinal deslocado no tempo por 3 dias (circular) deve dar retorno perto de 0",
+    "atraso: +1 min na entrada",
+    "linha de base de reversão pelo preço no H-OI-1"
+  ],
+  "rivais": [
+    "acaso + 24 células (corrigido por Bonferroni)",
+    "olhar o futuro: hora de publicação do metrics e normalização com o período inteiro (tratados acima)",
+    "regime de 2025 (blocos de tempo)",
+    "causalidade invertida: a razão e o OI reagem ao preço (controle: linha de base de preço; z só do passado)",
+    "causa comum: H-POS-2 e H-POS-1 usam a mesma razão da multidão",
+    "custo: slippage e taxa real acima da tabela; o resultado bruto também é relatado",
+    "artefato de dado: lacunas nos arquivos diários (minutos sem foto ficam sem sinal)"
+  ],
+  "fora_de_escopo": "nada muda no motor, no operacao.json, na A1, na C2 nem nos desafiantes; nenhuma promoção sem o dono; nenhuma ordem"
+}
