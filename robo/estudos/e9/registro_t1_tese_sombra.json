@@ -1,0 +1,22 @@
+{
+  "id": "T1-tese-integrada-em-sombra",
+  "registrado_em": "2026-12-14T22:00:00+00:00",
+  "registrado_por": "Claude. O dono aprovou a proposta e a implementação em sombra em 14/12/2026, o que inclui medir com dados daqui para a frente (datas dentro do período selado).",
+  "pergunta": "A tese montada pela LLM sobre as evidências do MNEME escolhe melhor do que uma regra fixa, do que o acaso e do que não operar?",
+  "ativos": ["BTCUSDT", "ETHUSDT", "SOLUSDT"],
+  "ritmo": "uma tese por ativo a cada fechamento de vela de 1 h",
+  "planos": "gerados por código a partir dos níveis do gráfico; risco-retorno líquido mínimo de 1,5; custo de 14 bps",
+  "execucao_simulada": "gatilho em até 4 h depois de a tese ficar pronta; entrada na abertura do minuto seguinte ao toque; stop e alvo pela regra de mercados/liquidacao; saída por tempo em 12 h; taker 5 bps e slippage por lado (BTC, ETH 1; SOL 2), stop mais 5 bps; funding não incluído",
+  "comparacoes": {
+    "llm": "plano escolhido pela LLM; tese recusada na conferência conta como aguardar",
+    "regra_h4": "lado da tendência de 4 h, primeiro plano na ordem recuo, mercado, rompimento; 4 h sem tendência: aguardar",
+    "aleatorio": "sorteio fixo pelo id da tese entre os planos e aguardar",
+    "nunca": "zero"
+  },
+  "medida": "R líquido por tese (aguardar ou gatilho que não veio vale 0), em diferença pareada contra cada comparação, com bootstrap em blocos de dias",
+  "amostra_minima": "nenhuma conclusão antes de 200 operações disparadas da LLM e 60 dias corridos",
+  "criterio": "a LLM acrescenta algo só se o limite inferior de 95% da diferença contra regra_h4 e contra aleatorio for maior que zero, e o R líquido próprio for positivo",
+  "conta_apenas": "teses registradas pelo serviço ao vivo, com momento posterior a este registro. Teste de fumaça sobre histórico não conta",
+  "mudancas": "trocar modelo, instruções ou regras de plano abre uma versão nova, medida separadamente",
+  "fora_de_escopo": "ordens (nem demo), motor, risco, C2, A1, estratégias existentes, publicação no servidor sem autorização"
+}
