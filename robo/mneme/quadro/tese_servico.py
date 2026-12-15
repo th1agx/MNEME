@@ -6,6 +6,11 @@
     python -m mneme.quadro.tese_servico resumo
 
 Não tem caminho até ordem, motor, risco ou configuração.
+
+Cada tese guarda três horários reais, medidos pelo relógio de quem grava: o fim da cópia dos dados (`copiado_em`), a montagem do dossiê
+(`dossie_em`) e a criação da tese (`criada_em`). Em `fontes` fica o que cada fonte tinha de verdade no disco (hora de modificação do
+arquivo), ao lado do carimbo que a própria fonte declara. Passou de 15 minutos depois da hora cheia, a tese é "atrasada" e não entra
+na avaliação principal.
 """
 
 from __future__ import annotations
@@ -41,13 +46,16 @@ ESQUEMA_SQL = """
 CREATE TABLE IF NOT EXISTS teses (
     id TEXT PRIMARY KEY, ativo TEXT NOT NULL, momento TEXT NOT NULL, criada_em TEXT NOT NULL, versao TEXT NOT NULL, modelo TEXT NOT NULL,
     dossie TEXT NOT NULL, niveis TEXT NOT NULL, planos TEXT NOT NULL, resposta TEXT, aceita INTEGER NOT NULL, motivo TEXT NOT NULL,
-    escolha TEXT NOT NULL, regra_h4 TEXT NOT NULL, aleatorio TEXT NOT NULL, segundos REAL NOT NULL, falhas TEXT NOT NULL
+    escolha TEXT NOT NULL, regra_h4 TEXT NOT NULL, aleatorio TEXT NOT NULL, segundos REAL NOT NULL, falhas TEXT NOT NULL,
+    copiado_em TEXT, dossie_em TEXT, fontes TEXT
 );
 CREATE TABLE IF NOT EXISTS resultados (
     tese TEXT NOT NULL, quem TEXT NOT NULL, situacao TEXT NOT NULL, ret REAL NOT NULL, r REAL NOT NULL, detalhe TEXT NOT NULL,
     PRIMARY KEY (tese, quem)
 );
 """
+COLUNAS_DA_V2 = {"copiado_em": "TEXT", "dossie_em": "TEXT", "fontes": "TEXT"}  # bancos da tese.1 não têm
+TIPOS_AUDITADOS = ("previsoes", "trades", "livro", "funding", "open_interest")
 QUEM = {"llm": "escolha", "regra_h4": "regra_h4", "aleatorio": "aleatorio"}
 
 
@@ -60,6 +68,11 @@ class Teses:
         self.con.row_factory = sqlite3.Row
         self.con.execute("PRAGMA journal_mode=WAL")
         self.con.executescript(ESQUEMA_SQL)
+        existentes = {r[1] for r in self.con.execute("PRAGMA table_info(teses)")}
+        for coluna, tipo in COLUNAS_DA_V2.items():  # só acrescenta colunas: nenhuma tese registrada é reescrita
+            if coluna not in existentes:
+                self.con.execute(f"ALTER TABLE teses ADD COLUMN {coluna} {tipo}")
+        self.con.commit()
 
     def conhecida(self, chave: str) -> bool:
         return self.con.execute("SELECT 1 FROM teses WHERE id = ?", (chave,)).fetchone() is not None
@@ -70,8 +83,10 @@ class Teses:
 
 
 class Analista:
-    def __init__(self, raiz_mercado: Path | str, teses: Teses, diario: Path | str, modelos: Path | str, cliente, relogio=agora_utc):
+    def __init__(self, raiz_mercado: Path | str, teses: Teses, diario: Path | str, modelos: Path | str, cliente, relogio=agora_utc,
+                 copia: dict | None = None):
         self.raiz = Path(raiz_mercado)
+        self.copia = copia or {}  # {"inicio": ..., "fim": ...}: quando a cópia dos dados começou e terminou, pelo relógio de quem grava
         self.teses, self.caminho_diario, self.cliente, self.relogio = teses, Path(diario), cliente, relogio
         self.velas, self.eventos = ArmazemVelas(self.raiz), ArmazemEventos(self.raiz)
         self.pasta_modelos = Path(modelos)
@@ -96,6 +111,36 @@ class Analista:
                     falhas.append(f"{especialista.__name__}: {type(erro).__name__}"[:80])
         return evidencias, falhas
 
+    def _fontes(self, ativo: str, momento: pd.Timestamp, dossie_em: pd.Timestamp) -> dict:
+        """O que cada fonte tinha de verdade no disco, sem confiar só no carimbo que ela declara.
+
+        `arquivo_em` é a hora de modificação do arquivo, que a cópia preserva: a hora em que o dado chegou ao disco de origem.
+        Nas previsões, `folga_s` mostra quanto o carimbo declarado (`declarado_em`) estava adiantado em relação a isso.
+        """
+        vela = momento - pd.Timedelta(minutes=1)
+        dia = f"{vela:%Y-%m-%d}"
+        quando = lambda caminho: pd.Timestamp(caminho.stat().st_mtime, unit="s", tz="UTC")
+        saida: dict = {"copia": dict(self.copia), "alertas": []}
+        arquivo_de_velas = self.velas._arquivo(ativo, dia)
+        if arquivo_de_velas.exists():
+            saida["velas"] = {"arquivo_em": quando(arquivo_de_velas).isoformat()}
+        for tipo in TIPOS_AUDITADOS:
+            arquivos = self.eventos._arquivos(tipo, ativo, dia)
+            if arquivos:
+                saida[tipo] = {"arquivo_em": max(quando(a) for a in arquivos).isoformat()}
+        for arquivo in sorted(self.eventos._arquivos("previsoes", ativo, dia), key=quando, reverse=True)[:40]:
+            linhas = pd.read_parquet(arquivo)
+            linhas = linhas[linhas["ocorrido_em"] == vela]
+            if not linhas.empty:
+                declarado, chegou = pd.Timestamp(linhas["recebido_em"].max()), quando(arquivo)
+                saida["previsoes"] = {"declarado_em": declarado.isoformat(), "arquivo_em": chegou.isoformat(),
+                                      "folga_s": round((chegou - declarado).total_seconds(), 1)}
+                break
+        for nome, dados in saida.items():
+            if isinstance(dados, dict) and "arquivo_em" in dados and pd.Timestamp(dados["arquivo_em"]) > dossie_em:
+                saida["alertas"].append(f"{nome}: chegou ao disco depois da montagem do dossiê")
+        return saida
+
     def analisar(self, ativo: str, momento: pd.Timestamp) -> dict | None:
         """Uma tese para o fechamento de 1 h `momento`. None se já existe ou se falta histórico."""
         chave = f"{t.VERSAO}|{ativo}|{momento.isoformat()}"
@@ -113,6 +158,11 @@ class Analista:
         preco = float(v["fechamento"].iloc[-1])
         planos = t.montar_planos(preco, atr_h1, niveis)
         dossie, ids = t.montar_dossie(ativo, momento, preco, atr_h1, leituras, t.evidencias_do_quadro(evidencias), niveis, planos)
+        dossie_em = pd.Timestamp(self.relogio())
+        try:
+            fontes = self._fontes(ativo, momento, dossie_em)
+        except Exception as erro:  # a auditoria nunca impede a tese, mas a falha fica registrada
+            fontes = {"alertas": [f"auditoria das fontes falhou: {type(erro).__name__}"]}
         resposta, aceita, motivo = None, False, ""
         try:
             resposta = self.cliente.json(t.SISTEMA, f"<evidencias>\n{dossie}\n</evidencias>", t.esquema_resposta(ids, planos, niveis))
@@ -124,7 +174,8 @@ class Analista:
                  "modelo": getattr(self.cliente, "modelo", "?"), "dossie": dossie, "niveis": json.dumps(niveis, ensure_ascii=False),
                  "planos": json.dumps(planos), "resposta": None if resposta is None else json.dumps(resposta, ensure_ascii=False), "aceita": int(aceita),
                  "motivo": motivo, "escolha": resposta["plano"] if aceita else "aguardar", "regra_h4": t.escolha_regra(leituras["H4"]["tendencia"], planos),
-                 "aleatorio": t.escolha_aleatoria(chave, planos), "segundos": round(segundos, 2), "falhas": json.dumps(falhas, ensure_ascii=False)}
+                 "aleatorio": t.escolha_aleatoria(chave, planos), "segundos": round(segundos, 2), "falhas": json.dumps(falhas, ensure_ascii=False),
+                 "copiado_em": self.copia.get("fim"), "dossie_em": dossie_em.isoformat(), "fontes": json.dumps(fontes, ensure_ascii=False)}
         self.teses.gravar(linha)
         return linha
 
@@ -156,20 +207,16 @@ class Analista:
         return feitas
 
 
-def resumo(teses: Teses, sorteios: int = 5000) -> dict:
-    q = teses.con.execute
-    total = q("SELECT COUNT(*), COALESCE(SUM(aceita), 0), COALESCE(AVG(segundos), 0) FROM teses WHERE versao = ?", (t.VERSAO,)).fetchone()
-    tab = pd.read_sql("SELECT r.tese, substr(t.momento, 1, 10) dia, r.quem, r.situacao, r.r FROM resultados r JOIN teses t ON t.id = r.tese WHERE t.versao = ?",
-                      teses.con, params=(t.VERSAO,))
-    saida = {"teses": total[0], "aceitas": total[1], "segundos_medios": round(total[2], 1),
-             "recusas": {m: n for m, n in q("SELECT motivo, COUNT(*) FROM teses WHERE versao = ? AND aceita = 0 GROUP BY motivo", (t.VERSAO,))}, "comparacoes": {}}
+def _comparar(tab: pd.DataFrame, sorteios: int) -> dict:
+    """R líquido por tese de cada quem e, com a LLM, a diferença pareada contra a regra de H4 e contra o sorteio."""
+    saida: dict = {}
     if tab.empty:
         return saida
     operou = ~tab["situacao"].isin(["aguardou", "sem_gatilho", "passou_antes_de_entrar"])
     for quem, g in tab.groupby("quem"):
         ops = g[operou[g.index]]
-        saida["comparacoes"][quem] = {"teses": int(len(g)), "operacoes": int(len(ops)), "r_total": float(g["r"].sum()),
-                                      "r_por_tese": float(g["r"].mean()), "acerto": float((ops["r"] > 0).mean()) if len(ops) else None}
+        saida[quem] = {"teses": int(len(g)), "operacoes": int(len(ops)), "r_total": float(g["r"].sum()),
+                       "r_por_tese": float(g["r"].mean()), "acerto": float((ops["r"] > 0).mean()) if len(ops) else None}
     largo = tab.pivot_table(index=["tese", "dia"], columns="quem", values="r")
     rng = np.random.default_rng(0)
     for quem in ("regra_h4", "aleatorio"):
@@ -178,9 +225,28 @@ def resumo(teses: Teses, sorteios: int = 5000) -> dict:
             if len(dif) > 1:  # bootstrap de dias inteiros
                 k = rng.integers(0, len(dif), size=(sorteios, len(dif)))
                 medias = dif["sum"].to_numpy()[k].sum(1) / dif["count"].to_numpy()[k].sum(1)
-                saida["comparacoes"][f"llm_menos_{quem}"] = {"dias": int(len(dif)), "r_por_tese": float(dif["sum"].sum() / dif["count"].sum()),
-                                                            "ic95": [float(np.quantile(medias, 0.025)), float(np.quantile(medias, 0.975))]}
-    saida["amostra_suficiente"] = bool(saida["comparacoes"].get("llm", {}).get("operacoes", 0) >= 200 and tab["dia"].nunique() >= 60)
+                saida[f"llm_menos_{quem}"] = {"dias": int(len(dif)), "r_por_tese": float(dif["sum"].sum() / dif["count"].sum()),
+                                              "ic95": [float(np.quantile(medias, 0.025)), float(np.quantile(medias, 0.975))]}
+    return saida
+
+
+def resumo(teses: Teses, sorteios: int = 5000, versao: str | None = None) -> dict:
+    """Uma versão por vez. A avaliação principal só tem teses criadas até 15 minutos depois da hora cheia; as atrasadas ficam à parte."""
+    versao = versao or t.VERSAO
+    lista = pd.read_sql("SELECT id, momento, criada_em, aceita, segundos, motivo FROM teses WHERE versao = ?", teses.con, params=(versao,))
+    atraso = pd.to_datetime(lista["criada_em"], format="ISO8601") - pd.to_datetime(lista["momento"], format="ISO8601")
+    lista["atrasada"] = atraso > t.LIMITE_ATRASO
+    prazo = lista[~lista["atrasada"]]
+    saida = {"versao": versao, "teses": int(len(prazo)), "atrasadas": int(lista["atrasada"].sum()), "aceitas": int(prazo["aceita"].sum()),
+             "segundos_medios": round(float(prazo["segundos"].mean()), 1) if len(prazo) else 0.0,
+             "recusas": {m: int(n) for m, n in prazo[prazo["aceita"] == 0].groupby("motivo").size().items()}, "comparacoes": {}}
+    tab = pd.read_sql("SELECT r.tese, substr(t.momento, 1, 10) dia, r.quem, r.situacao, r.r FROM resultados r JOIN teses t ON t.id = r.tese WHERE t.versao = ?",
+                      teses.con, params=(versao,))
+    atrasadas = set(lista.loc[lista["atrasada"], "id"])
+    principal, tarde = tab[~tab["tese"].isin(atrasadas)], tab[tab["tese"].isin(atrasadas)]
+    saida["comparacoes"] = _comparar(principal, sorteios)
+    saida["comparacoes_atrasadas"] = _comparar(tarde, sorteios)
+    saida["amostra_suficiente"] = bool(saida["comparacoes"].get("llm", {}).get("operacoes", 0) >= 200 and principal["dia"].nunique() >= 60)
     return saida
 
 
@@ -190,6 +256,7 @@ def mostrar(teses: Teses, ativo: str) -> str:
         return f"Sem tese registrada para {ativo}."
     situacao = "aceita na conferência" if l["aceita"] else f"recusada: {l['motivo']}"
     return "\n".join([l["dossie"], "", f"modelo: {l['modelo']} ({l['segundos']} s), {situacao}",
+                      f"horas reais (UTC): dados copiados {l['copiado_em']}, dossiê {l['dossie_em']}, tese {l['criada_em']}",
                       f"resposta: {l['resposta']}", f"decisão em sombra: {l['escolha']} | regra H4: {l['regra_h4']} | sorteio: {l['aleatorio']}"])
 
 
@@ -198,8 +265,9 @@ def montar(cliente=None) -> Analista:
     dados = raiz.parent
     pasta = Path(os.getenv("MNEME_TESE", str(dados / "tese")))
     cliente = cliente or ClienteLLM(os.getenv("MNEME_LLM_MODELO", MODELO_PADRAO), URL_PADRAO, contexto=8192)
+    copia = {"inicio": os.getenv("MNEME_COPIA_INICIO"), "fim": os.getenv("MNEME_COPIADO_EM")}  # medidos por quem copia os dados
     return Analista(raiz, Teses(pasta / "tese.db"), os.getenv("MNEME_DIARIO", str(dados / "operacao" / "diario.db")),
-                    os.getenv("MNEME_MODELOS", str(dados / "modelos")), cliente)
+                    os.getenv("MNEME_MODELOS", str(dados / "modelos")), cliente, copia=copia if copia["fim"] else None)
 
 
 def ciclo(analista: Analista) -> dict:
@@ -220,12 +288,13 @@ def main() -> None:
     p = argparse.ArgumentParser(prog="mneme.quadro.tese_servico")
     p.add_argument("comando", choices=["rodar", "uma", "mostrar", "resumo"])
     p.add_argument("--ativo", default="BTCUSDT", choices=ATIVOS)
+    p.add_argument("--versao", default=t.VERSAO, help="só para `resumo`: a versão das teses (padrão: a do código)")
     args = p.parse_args()
     analista = montar()
     if args.comando == "mostrar":
         print(mostrar(analista.teses, args.ativo))
     elif args.comando == "resumo":
-        print(json.dumps(resumo(analista.teses), ensure_ascii=False, indent=1))
+        print(json.dumps(resumo(analista.teses, versao=args.versao), ensure_ascii=False, indent=1))
     elif args.comando == "uma":
         print(json.dumps(ciclo(analista), ensure_ascii=False))
     else:

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -27,8 +28,18 @@ DESTINO = RAIZ / "dados" / "tese" / "comparacao.jsonl"
 URL = os.getenv("MNEME_LLM_URL", "http://127.0.0.1:11434")
 
 
+def na_versao_atual(c: dict) -> dict:
+    """As situações foram guardadas na tese.1. Aqui só os níveis ganham a distância em ATR que a versão atual mostra; as evidências são as mesmas."""
+    preco = float(re.search(r"^preço: ([\d.]+)", c["dossie"], re.M)[1])
+    atr = float(re.search(r"\(ATR H1\): ([\d.]+)", c["dossie"])[1])
+    if re.search(r"^N\d+: [\d.]+ \(", c["dossie"], re.M):  # já está na versão atual
+        return c
+    dossie = re.sub(r"^(N\d+): ([\d.]+) - ", lambda m: f"{m[1]}: {m[2]} ({(float(m[2]) - preco) / atr:+.1f} ATR) - ", c["dossie"], flags=re.M)
+    return c | {"dossie": dossie}
+
+
 def rodar(modelos: list[str]) -> None:
-    casos = json.loads(SITUACOES.read_text(encoding="utf-8"))
+    casos = [na_versao_atual(c) for c in json.loads(SITUACOES.read_text(encoding="utf-8"))]
     DESTINO.parent.mkdir(parents=True, exist_ok=True)
     for modelo in modelos:
         cliente = ClienteLLM(modelo, URL, httpx.Client(timeout=900), contexto=8192)
@@ -52,7 +63,7 @@ def resumo() -> None:
     for modelo in dict.fromkeys(x["modelo"] for x in linhas):
         ultimas = list({x["caso"]: x for x in linhas if x["modelo"] == modelo}.values())
         boas = [x for x in ultimas if x["aceita"]]
-        h4 = [x for x in ultimas if x["resposta"] and casos[x["caso"]]["h4"] in t.ESTADOS]
+        h4 = [x for x in ultimas if x["resposta"] and casos[x["caso"]]["h4"] in t.ESTADOS_LEITURA]
         print(modelo, json.dumps({
             "casos": len(ultimas), "aceitas": len(boas), "segundos_medios": round(sum(x["segundos"] for x in ultimas) / len(ultimas), 1),
             "recusas": sorted({x["motivo"] for x in ultimas if not x["aceita"]}),

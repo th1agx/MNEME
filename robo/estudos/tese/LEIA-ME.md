@@ -19,21 +19,18 @@ As respostas ficam em `dados/tese/comparacao.jsonl` (fora do Git). O endereço d
 
 ## Referência medida
 
-qwen3:8b, Apple M5 com 16 GB, versão `tese.1`, 14/12/2026:
+qwen3:8b, Apple M5 com 16 GB. As situações foram guardadas na `tese.1`; o script as mostra na versão atual (os níveis ganham a distância em ATR). As evidências são as mesmas.
 
-| Medida | Resultado |
-|---|---|
-| Respostas aceitas na conferência | 12 de 12 |
-| Tempo médio por resposta | 22,8 s |
-| Cenário de H4 igual à regra (casos em que a regra decide) | 8 de 8 |
-| Escolha | aguardar em 12 de 12 |
+| Medida | tese.1 (14/12/2026) | tese.2 (15/12/2026) |
+|---|---|---|
+| Respostas aceitas na conferência | 12 de 12 | 11 de 12 |
+| Tempo médio por resposta | 22,8 s | 49,8 s |
+| Cenário de H4 igual à leitura do dossiê | 8 de 8 (só as que tinham direção) | 12 de 12 (inclui "indefinida") |
+| Escolha | aguardar em 12 de 12 | aguardar em 11 de 11 |
 
-Falhas vistas lendo as respostas, que a conferência não pega:
+Na tese.1 a conferência deixava passar leituras erradas (por exemplo "lateral em todos os horizontes" com tempos em alta ou em baixa). A tese.2 recusa o que não bate com as evidências, e a recusa vira "aguardar": o estado de cada tempo, o cenário de H4, frases como "em diferentes horizontes", "próximo" ou "longe" sem número, e invalidação fora do espaço entre a entrada e o stop. A recusa da tese.2 nesta referência foi correta: o texto dizia H1 "indefinida" e a leitura era "lateral".
 
-- afirma "lateral em todos os horizontes" quando há tempos em alta ou em baixa (casos 1 e 10);
-- coloca quase todas as evidências como "a favor", sem separar o que pesa.
-
-Como sempre aguardou, ainda não há operação simulada para julgar se a escolha é boa.
+Aguardar não é falha. O que se mede é se a leitura e a justificativa batem com as evidências.
 
 ## Como melhorar
 

@@ -1,6 +1,9 @@
 """Tese em sombra: planos por código, conferência da resposta, texto externo fora do que a LLM lê, sem futuro e sem ordem."""
 
 import ast
+import json
+import os
+import sqlite3
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -21,7 +24,11 @@ NIVEIS = [{"id": "N1", "preco": 96.0, "rotulos": ["suporte H4"]}, {"id": "N2", "
 PLANOS = [{"id": "C1", "lado": 1, "tipo": "recuo", "entrada": 99.0, "stop": 95.75, "alvo": 106.0, "rr": 2.0},
           {"id": "V1", "lado": -1, "tipo": "mercado", "entrada": 100.0, "stop": 102.0, "alvo": 96.0, "rr": 1.6}]
 IDS = ["E1", "E2", "E3"]
-BOA = {"a_favor": ["E1"], "contra": ["E2"], "cenario_h4": "alta", "cenario": "alta", "plano": "C1", "invalidacao": "N1", "tese": "Tendência de alta em H4."}
+DOSSIE = ("preço 100 suporte 96 stop 95.75 atr 1\nE1: H4: tendencia=alta, adx=30\nE2: H1: tendencia=lateral, adx=12\n"
+          "E3: M15: tendencia=baixa, adx=20\nE4: M5: tendencia=indefinida, adx=8")
+LEITURA = {"h4": "alta", "h1": "lateral", "m15": "baixa", "m5": "indefinida"}
+BOA = {"a_favor": ["E1"], "contra": ["E2"], "leitura": LEITURA, "cenario_h4": "alta", "cenario": "alta", "plano": "C1", "invalidacao": "N1",
+       "tese": "Tendência de alta em H4."}
 
 
 def test_planos_tem_stop_e_alvo_do_lado_certo_e_pagam_o_custo():
@@ -56,13 +63,88 @@ def test_sem_nivel_que_pague_o_risco_ao_alcance_nao_ha_plano():
     ({"tese": "Vai a 250 com certeza."}, "número"),
 ])
 def test_recusa_o_que_nao_da_para_conferir(troca, motivo):
-    aceita, por_que = t.verificar(BOA | troca, IDS, PLANOS, NIVEIS, "preço 100 suporte 96")
+    aceita, por_que = t.verificar(BOA | troca, IDS, PLANOS, NIVEIS, DOSSIE)
     assert not aceita and motivo in por_que
 
 
 def test_aceita_tese_conferivel_e_aguardar_sem_nivel():
-    assert t.verificar(BOA, IDS, PLANOS, NIVEIS, "preço 100")[0]
-    assert t.verificar(BOA | {"plano": "aguardar", "invalidacao": "nenhum", "cenario": "lateral"}, IDS, PLANOS, NIVEIS, "preço 100")[0]
+    assert t.verificar(BOA, IDS, PLANOS, NIVEIS, DOSSIE)[0]
+    assert t.verificar(BOA | {"plano": "aguardar", "invalidacao": "nenhum", "cenario": "lateral"}, IDS, PLANOS, NIVEIS, DOSSIE)[0]
+
+
+# --- afirmações compatíveis com as evidências (tese.2) ------------------------------------------------------------------------------
+
+def recusa(troca, dossie=DOSSIE, niveis=NIVEIS):
+    return t.verificar(BOA | troca, IDS, PLANOS, niveis, dossie)
+
+
+def test_h4_indefinido_nao_vira_alta():
+    """O caso da ETH de 15/12/2026: o dossiê dizia H4 indefinido e a LLM respondeu H4 em alta."""
+    dossie = DOSSIE.replace("H4: tendencia=alta", "H4: tendencia=indefinida")
+    aceita, motivo = recusa({}, dossie)
+    assert not aceita and "H4" in motivo
+    honesta = {"leitura": LEITURA | {"h4": "indefinida"}, "cenario_h4": "indefinida", "tese": "Sem direção definida no H4."}
+    assert recusa(honesta, dossie)[0]
+    assert not recusa(honesta | {"cenario_h4": "alta"}, dossie)[0]
+    assert not recusa(honesta | {"tese": "Tendência de alta em H4."}, dossie)[0]
+
+
+@pytest.mark.parametrize("troca", [{"leitura": LEITURA | {"m15": "alta"}}, {"leitura": LEITURA | {"h1": "indefinida"}}, {"leitura": None},
+                                   {"leitura": {"h4": "alta"}}, {"leitura": LEITURA | {"m5": "forte"}}])
+def test_leitura_de_cada_tempo_tem_de_ser_a_das_evidencias(troca):
+    aceita, motivo = recusa(troca)
+    assert not aceita and "leitura" in motivo
+
+
+def test_dossie_sem_leitura_dos_tempos_nao_da_para_conferir():
+    assert not recusa({}, "preço 100 suporte 96 stop 95.75")[0]
+
+
+@pytest.mark.parametrize("texto", ["Há tendência de alta em diferentes horizontes.", "Lateral em todos os horizontes.",
+                                   "Tendência de baixa em vários tempos."])
+def test_nao_diz_que_o_estado_vale_em_varios_tempos_quando_as_leituras_diferem(texto):
+    aceita, motivo = recusa({"tese": texto})
+    assert not aceita and "vários tempos" in motivo
+    iguais = DOSSIE.replace("lateral", "alta").replace("baixa", "alta").replace("indefinida", "alta")
+    assert recusa({"tese": texto, "leitura": dict.fromkeys(LEITURA, "alta")}, iguais)[0]
+
+
+@pytest.mark.parametrize("texto, bom", [("O H1 está lateral e o M15 em baixa.", True), ("M15 baixa e H1 lateral.", True),
+                                        ("Há baixa no H1.", False), ("O H4 está em baixa.", False), ("Alta no M15.", False),
+                                        ("O H1 está indefinida.", False), ("O M5 segue indefinida.", True)])
+def test_estado_citado_para_um_tempo_e_o_das_evidencias(texto, bom):
+    assert recusa({"tese": texto})[0] is bom
+
+
+@pytest.mark.parametrize("texto, bom", [("O preço está próximo do suporte N1.", False), ("Perto de N2 há resistência.", False),
+                                        ("O nível N1 está longe do preço.", False), ("A proximidade do suporte ajuda.", False),
+                                        ("O nível N1 está a 4.0 ATR do preço 100.", True), ("Nas próximas horas, segue lateral.", True)])
+def test_proximidade_so_vale_com_numero(texto, bom):
+    assert recusa({"tese": texto})[0] is bom
+
+
+def test_invalidacao_tem_de_ficar_entre_a_entrada_e_o_stop():
+    """O caso da ETH: invalidação 39 pontos abaixo da entrada, além do stop, nunca seria alcançada antes dele."""
+    longe = NIVEIS + [{"id": "N0", "preco": 90.0, "rotulos": ["suporte H4"]}]
+    aceita, motivo = recusa({"invalidacao": "N0"}, niveis=longe)
+    assert not aceita and "além do stop" in motivo
+    assert recusa({"invalidacao": "N1"}, niveis=longe)[0]
+    venda = {"plano": "V1", "cenario": "baixa"}  # entrada 100, stop 102
+    com_nivel = NIVEIS + [{"id": "N5", "preco": 101.0, "rotulos": ["resistencia H1"]}]
+    assert recusa(venda | {"invalidacao": "N5"}, niveis=com_nivel)[0]
+    assert "além do stop" in recusa(venda | {"invalidacao": "N3"}, niveis=com_nivel)[1]
+
+
+def test_nivel_no_dossie_traz_a_distancia_em_atr():
+    dossie, _ = t.montar_dossie(ATIVO, pd.Timestamp("2026-12-14", tz="UTC"), 100.0, 2.0, {}, [], NIVEIS, PLANOS)
+    assert "N1: 96.0 (-2.0 ATR) - suporte H4" in dossie and "N3: 106.0 (+3.0 ATR)" in dossie
+
+
+def test_resposta_pede_a_leitura_de_cada_tempo():
+    esquema = t.esquema_resposta(IDS, PLANOS, NIVEIS)
+    leitura = esquema["properties"]["leitura"]
+    assert set(leitura["required"]) == {"h4", "h1", "m15", "m5"}
+    assert "indefinida" in leitura["properties"]["h4"]["enum"] and "indefinida" in esquema["properties"]["cenario_h4"]["enum"]
 
 
 def test_texto_de_fora_nao_chega_a_llm():
@@ -112,8 +194,9 @@ class Falso:
         if self.erro:
             raise ConnectionError("sem servidor")
         ids = esquema["properties"]["a_favor"]["items"]["enum"]
-        return self.resposta or {"a_favor": [ids[0]], "contra": [ids[1]], "cenario_h4": "lateral", "cenario": "lateral", "plano": "aguardar",
-                                 "invalidacao": "nenhum", "tese": "Sem direção clara."}
+        leitura = {k.lower(): v for k, v in t.leituras_do_dossie(usuario).items()}
+        return self.resposta or {"a_favor": [ids[0]], "contra": [ids[1]], "leitura": leitura, "cenario_h4": leitura["h4"], "cenario": "lateral",
+                                 "plano": "aguardar", "invalidacao": "nenhum", "tese": "Sem direção clara."}
 
 
 @pytest.fixture(scope="module")
@@ -179,3 +262,73 @@ def test_modulos_da_tese_nao_alcancam_ordens():
         arvore = ast.parse((Path(s.__file__).parent / nome).read_text(encoding="utf-8"))
         usados = [f"{n.module}.{a.name}" for n in ast.walk(arvore) if isinstance(n, ast.ImportFrom) for a in n.names]
         assert not [u for u in usados if any(p in u.split(".") for p in proibido)], usados
+
+
+# --- horários reais, banco antigo e teses atrasadas (tese.2) ---------------------------------------------------------------------
+
+def test_guarda_os_horarios_reais_da_copia_do_dossie_e_da_criacao(tmp_path, mercado):
+    momento = mercado[1] - pd.Timedelta(days=2)
+    a = montar(tmp_path, mercado, Falso(), momento)
+    a.copia = {"inicio": "2026-12-15T22:06:00+00:00", "fim": "2026-12-15T22:06:04+00:00"}
+    linha = a.analisar(ATIVO, momento)
+    agora = (momento + pd.Timedelta(minutes=1)).isoformat()
+    assert linha["copiado_em"] == "2026-12-15T22:06:04+00:00" and linha["dossie_em"] == agora and linha["criada_em"] == agora
+    fontes = json.loads(linha["fontes"])
+    assert fontes["copia"]["inicio"] == "2026-12-15T22:06:00+00:00"
+    assert pd.Timestamp(fontes["velas"]["arquivo_em"]).tzinfo is not None and isinstance(fontes["alertas"], list)
+
+
+def test_previsao_registra_o_carimbo_declarado_e_a_hora_em_que_chegou_ao_disco(tmp_path):
+    raiz = tmp_path / "mercado"
+    vela, momento = pd.Timestamp("2026-12-14 20:59", tz="UTC"), pd.Timestamp("2026-12-14 21:00", tz="UTC")
+    eventos = ArmazemEventos(raiz)
+    eventos.gravar("previsoes", ATIVO, [{"modelo": "m", "horizonte": 15, "ocorrido_em": vela, "recebido_em": momento + pd.Timedelta(seconds=2),
+                                         "prob_sobe_bruta": 0.5, "prob_sobe": 0.5, "direcao": 1}])
+    (arquivo,) = (raiz / "fluxo" / "previsoes" / ATIVO).rglob("*.parquet")
+    chegou = (momento + pd.Timedelta(seconds=184)).timestamp()
+    os.utime(arquivo, (chegou, chegou))
+    a = s.Analista(raiz, s.Teses(tmp_path / "tese.db"), tmp_path / "d.db", tmp_path / "m", Falso())
+    prev = a._fontes(ATIVO, momento, dossie_em=momento + pd.Timedelta(minutes=6))["previsoes"]
+    assert prev["declarado_em"].startswith("2026-12-14T21:00:02") and prev["arquivo_em"].startswith("2026-12-14T21:03:04")
+    assert prev["folga_s"] == 182.0
+    tarde = a._fontes(ATIVO, momento, dossie_em=momento + pd.Timedelta(minutes=2))
+    assert any("previsoes" in x for x in tarde["alertas"])  # a fonte só chegou ao disco depois do dossiê
+
+
+def test_banco_da_versao_anterior_ganha_as_colunas_novas_sem_perder_teses(tmp_path):
+    caminho = tmp_path / "tese.db"
+    con = sqlite3.connect(caminho)
+    antigo = s.ESQUEMA_SQL.replace("falhas TEXT NOT NULL,\n    copiado_em TEXT, dossie_em TEXT, fontes TEXT", "falhas TEXT NOT NULL")
+    assert "fontes" not in antigo
+    con.executescript(antigo)
+    con.execute("INSERT INTO teses VALUES ('tese.1|X|1','X','m','c','tese.1','falso','d','[]','[]',NULL,0,'','aguardar','aguardar','aguardar',1.0,'[]')")
+    con.commit()
+    con.close()
+    teses = s.Teses(caminho)
+    assert teses.con.execute("SELECT COUNT(*) FROM teses").fetchone()[0] == 1
+    assert {"copiado_em", "dossie_em", "fontes"} <= {r[1] for r in teses.con.execute("PRAGMA table_info(teses)")}
+
+
+def test_tese_atrasada_e_identificada_e_fica_fora_da_avaliacao_principal(tmp_path, mercado):
+    ultimo = mercado[1]
+    a = montar(tmp_path, mercado, Falso(), ultimo - pd.Timedelta(days=2))
+    no_prazo = ultimo - pd.Timedelta(days=2)
+    a.analisar(ATIVO, no_prazo)  # relogio = momento + 1 min
+    atrasado = no_prazo - pd.Timedelta(hours=1)
+    a.relogio = lambda: atrasado + pd.Timedelta(minutes=16)
+    a.analisar(ATIVO, atrasado)
+    no_limite = atrasado - pd.Timedelta(hours=1)
+    a.relogio = lambda: no_limite + pd.Timedelta(minutes=15)
+    limite = a.analisar(ATIVO, no_limite)  # exatamente 15 min: ainda no prazo
+    assert limite is not None
+    a.relogio = lambda: ultimo + pd.Timedelta(hours=1)
+    a.apurar()
+    r = s.resumo(a.teses)
+    assert r["teses"] == 2 and r["atrasadas"] == 1
+    assert r["comparacoes"]["llm"]["teses"] == 2 and r["comparacoes_atrasadas"]["llm"]["teses"] == 1
+
+
+def test_resumo_so_conta_a_versao_pedida(tmp_path, mercado):
+    a = montar(tmp_path, mercado, Falso(), mercado[1] - pd.Timedelta(days=2))
+    a.analisar(ATIVO, mercado[1] - pd.Timedelta(days=2))
+    assert s.resumo(a.teses, versao="tese.1")["teses"] == 0 and s.resumo(a.teses)["teses"] == 1
