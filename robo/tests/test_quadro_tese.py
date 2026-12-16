@@ -28,7 +28,10 @@ DOSSIE = ("preço 100 suporte 96 stop 95.75 atr 1\nE1: H4: tendencia=alta, adx=3
           "E3: M15: tendencia=baixa, adx=20\nE4: M5: tendencia=indefinida, adx=8")
 LEITURA = {"h4": "alta", "h1": "lateral", "m15": "baixa", "m5": "indefinida"}
 BOA = {"a_favor": ["E1"], "contra": ["E2"], "leitura": LEITURA, "cenario_h4": "alta", "cenario": "alta", "plano": "C1", "invalidacao": "N1",
-       "tese": "Tendência de alta em H4."}
+       "motivo": "operar", "nivel_citado": "nenhum", "tese": "Tendência de alta em H4."}
+
+
+ESPERA = {"plano": "aguardar", "invalidacao": "nenhum", "cenario": "lateral", "motivo": "tempos_em_conflito"}  # M15 baixa e H4 alta
 
 
 def test_planos_tem_stop_e_alvo_do_lado_certo_e_pagam_o_custo():
@@ -69,7 +72,7 @@ def test_recusa_o_que_nao_da_para_conferir(troca, motivo):
 
 def test_aceita_tese_conferivel_e_aguardar_sem_nivel():
     assert t.verificar(BOA, IDS, PLANOS, NIVEIS, DOSSIE)[0]
-    assert t.verificar(BOA | {"plano": "aguardar", "invalidacao": "nenhum", "cenario": "lateral"}, IDS, PLANOS, NIVEIS, DOSSIE)[0]
+    assert t.verificar(BOA | ESPERA, IDS, PLANOS, NIVEIS, DOSSIE)[0]
 
 
 # --- afirmações compatíveis com as evidências (tese.2) ------------------------------------------------------------------------------
@@ -195,8 +198,12 @@ class Falso:
             raise ConnectionError("sem servidor")
         ids = esquema["properties"]["a_favor"]["items"]["enum"]
         leitura = {k.lower(): v for k, v in t.leituras_do_dossie(usuario).items()}
+        lidas = t.leituras_do_dossie(usuario)
+        direcional = {"alta", "baixa"}
+        motivo = ("tempos_em_conflito" if {"alta", "baixa"} <= set(lidas.values()) else "tempos_sem_direcao" if lidas["H4"] not in direcional and lidas["H1"] not in direcional
+                  else "sem_confirmacao_m15")
         return self.resposta or {"a_favor": [ids[0]], "contra": [ids[1]], "leitura": leitura, "cenario_h4": leitura["h4"], "cenario": "lateral",
-                                 "plano": "aguardar", "invalidacao": "nenhum", "tese": "Sem direção clara."}
+                                 "plano": "aguardar", "invalidacao": "nenhum", "motivo": motivo, "nivel_citado": "nenhum", "tese": "Sem direção clara."}
 
 
 @pytest.fixture(scope="module")
@@ -332,3 +339,48 @@ def test_resumo_so_conta_a_versao_pedida(tmp_path, mercado):
     a = montar(tmp_path, mercado, Falso(), mercado[1] - pd.Timedelta(days=2))
     a.analisar(ATIVO, mercado[1] - pd.Timedelta(days=2))
     assert s.resumo(a.teses, versao="tese.1")["teses"] == 0 and s.resumo(a.teses)["teses"] == 1
+
+
+# --- tese.3: motivo conferido nos números ------------------------------------------------------------------------------------------
+
+DOSSIE_N = ("ativo: X\nmomento (UTC): 2026-01-01 00:00\npreço: 100\namplitude média de 1 hora (ATR H1): 1\n\n"
+            "E1: H4: tendencia=indefinida, estrutura=topos e fundos mais baixos, adx=30\nE2: H1: tendencia=lateral, estrutura=topos e fundos mais altos, adx=12\n"
+            "E3: M15: tendencia=lateral, adx=20\nE4: M5: tendencia=indefinida, adx=8")
+LEIT_N = {"h4": "indefinida", "h1": "lateral", "m15": "lateral", "m5": "indefinida"}
+ESP_N = {"a_favor": ["E1"], "contra": ["E2"], "leitura": LEIT_N, "cenario_h4": "indefinida", "cenario": "lateral", "plano": "aguardar", "invalidacao": "nenhum",
+         "motivo": "tempos_sem_direcao", "nivel_citado": "nenhum", "tese": "H4 indefinida e H1 lateral."}
+NIV_N = [{"id": "N1", "preco": 99.8, "rotulos": ["x"]}, {"id": "N2", "preco": 96.0, "rotulos": ["y"]}]
+
+
+def ver(**troca):
+    return t.verificar(ESP_N | troca, IDS, [], NIV_N, DOSSIE_N)
+
+
+def test_motivo_verdadeiro_e_aceito():
+    assert ver()[0]
+    assert ver(motivo="sem_plano")[0]
+    assert ver(motivo="nivel_colado", nivel_citado="N1")[0]
+
+
+@pytest.mark.parametrize("troca, trecho", [
+    ({"motivo": "operar"}, "só com plano"),
+    ({"motivo": "tempos_em_conflito"}, "não há tempos opostos"),
+    ({"motivo": "sem_confirmacao_m15"}, "H4 não tem direção"),
+    ({"motivo": "nivel_colado", "nivel_citado": "N2"}, "0,3 ATR"),
+    ({"motivo": "nivel_colado", "nivel_citado": "nenhum"}, "0,3 ATR"),
+    ({"motivo": "outro"}, "fora da lista"),
+])
+def test_motivo_falso_e_recusado(troca, trecho):
+    aceita, motivo = ver(**troca)
+    assert not aceita and trecho in motivo
+
+
+def test_motivo_sem_plano_com_plano_na_lista_e_recusado():
+    assert "há planos" in t.verificar(ESP_N | {"motivo": "sem_plano"}, IDS, PLANOS, NIV_N, DOSSIE_N)[1]
+
+
+def test_estrutura_citada_por_tempo_precisa_bater():
+    assert ver(tese="H4 indefinida, com topos e fundos mais baixos.")[0]
+    aceita, motivo = ver(tese="H4 indefinida, com topos e fundos mais altos.")
+    assert not aceita and "estrutura de H4" in motivo
+    assert not ver(tese="No H1 há topos e fundos mais baixos.")[0]

@@ -7,6 +7,7 @@ serviço está em `tese_servico.py`.
 - Texto livre de fora (título de notícia, trecho de fonte) não entra no que a LLM lê: só campos fechados.
 - A resposta só vale se citar evidências que existem, apontar ao menos uma contrária e não inventar número.
 - tese.2: o estado de cada tempo gráfico e os níveis de invalidação precisam bater com o que está nas evidências, em número.
+- tese.3: toda decisão traz um motivo de uma lista fechada, conferido nos números do dossiê, e a estrutura citada por tempo tem de bater.
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ from ..desenho import desenhar
 from ..leitura import ler_mercado
 from ..mercados.liquidacao import liquidar_posicao
 
-VERSAO = "tese.2"
+VERSAO = "tese.3"
 TEMPOS = ("4h", "1h", "15min", "5min")
 NOMES_TEMPO = {"4h": "H4", "1h": "H1", "15min": "M15", "5min": "M5"}
 RR_MINIMO = 1.5
@@ -48,7 +49,15 @@ Faça nesta ordem:
 5. cenario: alta, baixa ou lateral para as próximas horas.
 6. plano: o id de um plano da lista, ou "aguardar". Aguardar é uma resposta correta quando as evidências se contradizem ou o preço está mal posicionado. Não escolha um plano só para operar.
 7. invalidacao: o id do nível (N1, N2...) que, se for cruzado, mostra que a tese estava errada. Tem de estar do lado da perda, entre a entrada e o stop do plano; "nenhum" só quando o plano for aguardar.
-8. tese: até 3 frases em português. Só cite números que estejam nas evidências (preço, nível, distância em ATR). Não use "próximo", "perto" nem "longe" sem o número. Não diga que um estado vale em vários tempos se as leituras de cada tempo diferem."""
+8. motivo: por que operar ou esperar. Escolha o PRIMEIRO da lista que for verdade nos números:
+   - operar: você escolheu um plano.
+   - tempos_em_conflito: um tempo é alta e outro é baixa. Lateral e indefinida NÃO são direções: se nenhum tempo for alta ou nenhum for baixa, este motivo é falso.
+   - sem_confirmacao_m15: H4 é alta ou baixa e M15 é diferente de H4.
+   - tempos_sem_direcao: H4 e H1 são, cada um, lateral ou indefinida (nenhum é alta nem baixa).
+   - nivel_colado: há um nível a 0,3 ATR ou menos do preço (cite-o em nivel_citado).
+   - sem_plano: a lista de planos está vazia.
+   Em nivel_citado ponha o id do nível, ou "nenhum" se o motivo for outro.
+9. tese: até 3 frases em português. Só cite números que estejam nas evidências (preço, nível, distância em ATR). Não use "próximo", "perto" nem "longe" sem o número. Não diga que um estado vale em vários tempos se as leituras de cada tempo diferem. Quando aguardar, diga na tese qual condição do motivo se cumpre, com os números."""
 
 
 def _num(x) -> float:
@@ -164,6 +173,8 @@ def montar_dossie(ativo: str, momento: pd.Timestamp, preco: float, atr_h1: float
 
 
 CHAVES_LEITURA = ("h4", "h1", "m15", "m5")
+MOTIVOS = ("operar", "tempos_sem_direcao", "sem_confirmacao_m15", "tempos_em_conflito", "nivel_colado", "sem_plano")
+DISTANCIA_COLADO_ATR = 0.3
 
 
 def esquema_resposta(ids: list[str], planos: list[dict], niveis: list[dict]) -> dict:
@@ -173,7 +184,9 @@ def esquema_resposta(ids: list[str], planos: list[dict], niveis: list[dict]) -> 
     campos = {"a_favor": lista(), "contra": lista(), "leitura": leitura, "cenario_h4": {"type": "string", "enum": list(ESTADOS_LEITURA)},
               "cenario": {"type": "string", "enum": list(ESTADOS)},
               "plano": {"type": "string", "enum": [p["id"] for p in planos] + ["aguardar"]},
-              "invalidacao": {"type": "string", "enum": [n["id"] for n in niveis] + ["nenhum"]}, "tese": {"type": "string"}}
+              "invalidacao": {"type": "string", "enum": [n["id"] for n in niveis] + ["nenhum"]},
+              "motivo": {"type": "string", "enum": list(MOTIVOS)}, "nivel_citado": {"type": "string", "enum": [n["id"] for n in niveis] + ["nenhum"]},
+              "tese": {"type": "string"}}
     return {"type": "object", "required": list(campos), "properties": campos}
 
 
@@ -218,6 +231,47 @@ def _conferir_afirmacoes(resposta: dict, tese: str, dossie: str) -> str:
     return ""
 
 
+def estruturas_do_dossie(dossie: str) -> dict[str, str]:
+    return {m[0]: m[1].strip() for m in re.findall(r"^E\d+: (H4|H1|M15|M5): .*?estrutura=(topos e fundos mais (?:altos|baixos))", dossie, flags=re.M)}
+
+
+_TEMPO_E_ESTRUTURA = re.compile(rf"\b{_TEMPO}\b[^.;:\n]{{0,60}}?(topos e fundos mais (?:altos|baixos))", re.I)
+
+
+def _conferir_estrutura(tese: str, dossie: str) -> str:
+    est = estruturas_do_dossie(dossie)
+    for m in _TEMPO_E_ESTRUTURA.finditer(tese):
+        tempo = m[1].upper()
+        if tempo in est and est[tempo] != m[2].lower():
+            return f"texto diz estrutura de {tempo} '{m[2].lower()}', mas a evidência é '{est[tempo]}'"
+    return ""
+
+
+def _conferir_motivo(resposta: dict, planos: list[dict], niveis: list[dict], dossie: str) -> str:
+    """O motivo declarado tem de ser verdade nos números do dossiê. Vazio se for."""
+    motivo, lidas = resposta.get("motivo"), leituras_do_dossie(dossie)
+    if motivo not in MOTIVOS:
+        return "motivo fora da lista"
+    aguardar = resposta.get("plano") == "aguardar"
+    if (motivo == "operar") == aguardar:
+        return "motivo 'operar' só com plano, e plano 'aguardar' exige outro motivo"
+    direcionais = {"alta", "baixa"}
+    if motivo == "tempos_sem_direcao" and not (lidas["H4"] not in direcionais and lidas["H1"] not in direcionais):
+        return "motivo tempos_sem_direcao, mas H4 ou H1 tem direção"
+    if motivo == "sem_confirmacao_m15" and not (lidas["H4"] in direcionais and lidas["M15"] != lidas["H4"]):
+        return "motivo sem_confirmacao_m15, mas H4 não tem direção ou M15 confirma"
+    if motivo == "tempos_em_conflito" and not ({"alta", "baixa"} <= set(lidas.values())):
+        return "motivo tempos_em_conflito, mas não há tempos opostos"
+    if motivo == "sem_plano" and planos:
+        return "motivo sem_plano, mas há planos"
+    if motivo == "nivel_colado":
+        m = re.search(r"preço: ([\d.eE+-]+)\namplitude média de 1 hora \(ATR H1\): ([\d.eE+-]+)", dossie)
+        nivel = next((n for n in niveis if n["id"] == resposta.get("nivel_citado")), None)
+        if not m or nivel is None or abs(nivel["preco"] - float(m[1])) > DISTANCIA_COLADO_ATR * float(m[2]):
+            return "motivo nivel_colado, mas o nível citado não está a 0,3 ATR ou menos do preço"
+    return ""
+
+
 def verificar(resposta: dict, ids: list[str], planos: list[dict], niveis: list[dict], dossie: str) -> tuple[bool, str]:
     """Aceita só o que dá para conferir. Devolve (aceita, motivo da recusa)."""
     if not isinstance(resposta, dict):
@@ -231,6 +285,10 @@ def verificar(resposta: dict, ids: list[str], planos: list[dict], niveis: list[d
     if cenario not in ESTADOS or resposta.get("cenario_h4") not in ESTADOS_LEITURA:
         return False, "cenário fora da lista"
     if motivo := _conferir_afirmacoes(resposta, tese, dossie):
+        return False, motivo
+    if motivo := _conferir_estrutura(tese, dossie):
+        return False, motivo
+    if motivo := _conferir_motivo(resposta, planos, niveis, dossie):
         return False, motivo
     if _numeros(tese) - _numeros(dossie) - {float(i) for i in range(25)}:
         return False, "número que não está nas evidências"
