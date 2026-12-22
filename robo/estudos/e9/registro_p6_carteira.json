@@ -1,0 +1,58 @@
+{
+ "id": "P6-carteira-tendencia-e-momentum",
+ "registrado_em": "2026-12-22T00:40:00+00:00",
+ "registrado_por": "Claude, a pedido do dono (Thiago): 'pode estudar a carteira de tendência e momentum no simulado'. Gravado antes de baixar ou calcular qualquer dado do P6.",
+ "pergunta": "Uma carteira de perpétuos USDT-M da Binance, com decisões diárias (tendência) ou semanais (momentum entre moedas), tem retorno líquido positivo e consistente fora da amostra, depois de taxa, slippage e funding reais?",
+ "motivo": "A pesquisa externa (Zarattini, Pagani e Barbon, 2025; momentum entre criptomoedas, JFQA) aponta vantagens com mecanismo em horizontes de dias e semanas, com giro baixo. Em M5 e M15, o P5 mediu de -14 a -19 bps por operação. O P4 testou tendência só em BTC, ETH e SOL, com stop e risco fixo; aqui entram volatilidade alvo, conjunto de 9 janelas e um universo amplo, escolhido mês a mês sem olhar o futuro.",
+ "dados": {
+  "fonte": "data.binance.vision, público, sem chave: klines diárias de todos os perpétuos USDT-M que a listagem do próprio repositório mostrar, inclusive os já retirados; funding só dos que entrarem no universo. Nenhuma ordem, nem de teste.",
+  "universo": "No primeiro dia de cada mês, as 20 moedas com maior volume em USDT nos 30 dias anteriores, entre as que têm pelo menos 90 dias de histórico. Usa só dados até o dia anterior. Moeda retirada da corretora sai na última vela disponível, com o preço dessa vela. Stablecoins e pares indexados (ex.: USDC, BUSD, TUSD, FDUSD, DAI, EUR, BTCDOM, índices DEFI) ficam de fora.",
+  "aquecimento": "2019-09 (início dos perpétuos) a 2021-07-31: só indicadores e universo",
+  "desenvolvimento": "2021-08-01 a 2024-12-31",
+  "fora_da_amostra": "2025-01-01 a 2026-01-31",
+  "confirmacao": "2026-02-01 a 2026-07-31: intocada; só para candidata, com autorização do dono",
+  "selado": "a partir de 2026-08-01: intocado. A lista de meses baixados termina em 2026-01."
+ },
+ "exposicao_previa": "Os parâmetros vêm da literatura e são fixados aqui, sem otimização. Os de tendência (Zarattini) foram escolhidos pelos autores com dados até 2024: o desenvolvimento é, para eles, dentro da amostra. Quem registra leu o resultado do P4 (tendência em BTC, ETH e SOL: fraca em 2025) e conhece em linhas gerais a história de preços. O fora da amostra é, por isso, parcialmente fora da amostra; a confirmação é o primeiro teste limpo.",
+ "estrategias": {
+  "comum": "Decisão no fechamento diário (00:00 UTC), execução no mesmo preço (abertura da vela seguinte). Retorno diário pelo fechamento. Pesos por moeda; exposição bruta máxima de 1x o capital, sem alavancagem acima disso. Volatilidade realizada de 60 dias, anualizada por raiz de 365.",
+  "E1a_tendencia_btc": "Só BTCUSDT. Para cada janela N em {5, 10, 20, 30, 60, 90, 150, 250, 360} dias: entra comprado quando o fechamento passa a máxima das N velas anteriores; sai quando o fechamento fica abaixo de um stop móvel que começa no meio do canal (média da máxima e da mínima das N velas anteriores) e só sobe. Sinal = média das 9 janelas (de 0 a 1). Peso = sinal x min(25% / vol, 1). Só comprado.",
+  "E1b_tendencia_rotacao": "A mesma regra em cada moeda do universo do mês. Peso de cada moeda = (1/20) x sinal x min(25% / vol, 2), com a soma limitada a 1x. Só comprado. Moeda que sai do universo zera no dia da troca.",
+  "E2_momentum_entre_moedas": "Toda segunda-feira, no universo do mês: ordena pelo retorno dos últimos L dias; compra as 4 mais fortes e vende as 4 mais fracas, peso igual, 0,5x de cada lado; segura 7 dias. L em {14, 28, 56}: a carteira é a média das três, sem escolher a melhor.",
+  "E3_carteira": "Metade do capital em E1b e metade em E2, rebalanceado todo dia."
+ },
+ "referencias": {
+  "comprar_e_segurar_btc": "BTC comprado o tempo todo, 1x",
+  "btc_mesma_volatilidade": "BTC comprado, escalado para a volatilidade realizada de E1a no período",
+  "cesta_igual_universo": "as 20 do universo, peso igual, comprado, rebalanceada no início do mês"
+ },
+ "custos": {
+  "taxa": "taker de futuros, 5 bps por lado sobre o valor negociado (mudança de peso)",
+  "slippage": "por lado: BTC e ETH 1 bp; as demais 5 bps",
+  "funding": "real de cada moeda, pago ou recebido conforme o lado, somado por dia; moeda sem arquivo de funding no mês: dia sem funding, e o número de dias assim é relatado",
+  "sensibilidade": "taxa e slippage em dobro; execução 1 dia depois (no fechamento seguinte)"
+ },
+ "testes": {
+  "familia": "4 = E1a, E1b, E2, E3. Bonferroni (alfa 0,05/4) no intervalo. O Sharpe deflacionado conta também os 8 testes do P4 (12 tentativas).",
+  "intervalo": "bootstrap circular em blocos de 20 dias do retorno diário líquido, no desenvolvimento",
+  "placebo": "E1: 200 deslocamentos circulares, em dias inteiros (mínimo 30), dos sinais contra os preços de cada moeda. E2: 200 sorteios do ranking semanal (mesmas datas, mesmos tamanhos de perna). Percentil do retorno líquido real entre os placebos, no período todo.",
+  "quebras_relatadas_sem_escolha": "por ano, por parâmetro (janela N ou L), lado (só E2), regime (BTC acima ou abaixo da média de 200 dias, só passado), alfa e beta contra BTC, maior queda, giro anual e custo total pago"
+ },
+ "veredito_por_estrategia": {
+  "candidata": "todos: (1) limite inferior > 0 no desenvolvimento; (2) líquido > 0 fora da amostra; (3) líquido > 0 em pelo menos 3 de 5 períodos (2021-08/12, 2022, 2023, 2024, 2025-01/2026-01); (4) acima do percentil 95 do placebo no período todo; (5) pelo menos 2/3 dos parâmetros positivos (6 de 9 janelas em E1; 2 de 3 L em E2; em E3, as duas metades); (6) líquido > 0 com custo em dobro e com atraso de 1 dia; (7) E1a e E1b, por serem só compradas: alfa contra BTC > 0 e maior queda menor que a de comprar e segurar BTC",
+  "inconclusiva_promissora": "Sharpe anual líquido no período todo >= 0,7 e itens 2, 3, 5, 6 e 7 atendidos, sem atender 1 ou 4. Não é aprovação: fica registrada para medir em dado novo",
+  "sem_vantagem_medida": "o resto. Vale só para estas regras, este universo e este período."
+ },
+ "poder_estatistico": "Com 3,4 anos de desenvolvimento e alfa 0,05/4, o limite inferior só passa de zero com Sharpe anual perto de 1,3 ou mais. Com 13 meses, o fora da amostra só confere o sinal. Por isso existe o veredito inconclusivo, e nada aqui é aprovação.",
+ "rivais": [
+  "beta: E1 só compra num mercado que subiu muito (alfa contra BTC, placebo, regime)",
+  "sobrevivência: o universo vem da listagem completa e do volume passado, inclusive moedas retiradas; o que faltar no repositório é relatado",
+  "poucos meses grandes, como 2021 (quebra por ano)",
+  "as moedas andam juntas: 20 moedas não são 20 provas independentes",
+  "custo e funding das moedas pequenas piores que a hipótese (custo em dobro)",
+  "olhar o futuro: teste que corta os dados no meio e confere que os sinais anteriores não mudam"
+ ],
+ "fora_de_escopo": "robô, motor, gravador oficial, C2, A1, configurações, ordens (nem demo), otimização de parâmetros, estratégias novas depois de ver o resultado, a confirmação e o selado",
+ "proximo_passo_se_candidata": "rodar em sombra, com preços ao vivo e sem ordens, e pedir ao dono a abertura da confirmação. Nada vai para dinheiro real.",
+ "entregaveis": "baixar_p6.py, rodar_p6.py, tests/test_p6_estudo.py (dados sintéticos), resultados/p6.json e uma linha no P1-P5.md"
+}
