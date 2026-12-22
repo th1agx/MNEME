@@ -1,0 +1,363 @@
+{
+ "registro": "estudos/e9/registro_p9_fluxo_ordens.json",
+ "alfa": 0.0006097560975609756,
+ "criterio_de_parada_atingido": true,
+ "resultados": {
+  "SOLUSDT_15min": {
+   "veredito": "sem_vantagem_medida",
+   "criterios": {
+    "ops_200": true,
+    "limite_inferior": false,
+    "melhor_que_V": false,
+    "melhor_que_P": false,
+    "tres_de_quatro_blocos": false,
+    "atraso": false,
+    "placebo": false
+   },
+   "custo_bps": 14.0,
+   "modelos": {
+    "P": {
+     "operacoes": 1631,
+     "bruto_bps": 5.178432967130573,
+     "liquido_bps": -8.799354218645025,
+     "funding_bps": 0.022212814224402123,
+     "acerto_bruto": 0.5229920294297977,
+     "compras": 638,
+     "bruto_compra_bps": 4.539942890456598,
+     "bruto_venda_bps": 5.588661233916067
+    },
+    "V": {
+     "operacoes": 1593,
+     "bruto_bps": 4.363832427853877,
+     "liquido_bps": -9.619911639942732,
+     "funding_bps": 0.01625593220338978,
+     "acerto_bruto": 0.5254237288135594,
+     "compras": 594,
+     "bruto_compra_bps": 2.9114369342276483,
+     "bruto_venda_bps": 5.22741893757758
+    },
+    "F": {
+     "operacoes": 1867,
+     "bruto_bps": 0.6850930107255484,
+     "liquido_bps": -13.284865264582432,
+     "funding_bps": 0.03004172469201918,
+     "acerto_bruto": 0.5018746652383503,
+     "compras": 829,
+     "bruto_compra_bps": 1.8691176558352955,
+     "bruto_venda_bps": -0.26052975497385533
+    }
+   },
+   "correlacao": {
+    "P": {
+     "linear": 0.023850845043360686,
+     "postos": 0.012834849715929058
+    },
+    "V": {
+     "linear": 0.020087512315333515,
+     "postos": 0.011070283242326581
+    },
+    "F": {
+     "linear": 0.013060904085613048,
+     "postos": 0.004476407843235092
+    }
+   },
+   "limite_inferior_bps": -18.757542682373444,
+   "ic95_liquido_bps": [
+    -16.5875131067029,
+    -9.97799407319488
+   ],
+   "limite_diferenca_bps": {
+    "V": -7.076864975667212,
+    "P": -8.253785556923926
+   },
+   "liquido_por_bloco_bps": [
+    -12.715188618292027,
+    -11.345878078784564,
+    -16.781455494537532,
+    -10.861111823926976
+   ],
+   "liquido_com_atraso_bps": -14.27795752722029,
+   "liquido_maker_otimista_bps": -3.2848652645824323,
+   "placebo": {
+    "n": 200,
+    "mediana": -13.895555495079556,
+    "p95": -12.254902128092759,
+    "percentil": 71.5
+   },
+   "teste": {
+    "de": "2025-04-01",
+    "ate": "2026-01-31",
+    "dias": 306,
+    "pontos": 88125
+   },
+   "desvio_do_retorno_bps": 41.823637373589385
+  },
+  "SOLUSDT_60min": {
+   "veredito": "sem_vantagem_medida",
+   "criterios": {
+    "ops_200": true,
+    "limite_inferior": false,
+    "melhor_que_V": false,
+    "melhor_que_P": false,
+    "tres_de_quatro_blocos": false,
+    "atraso": false,
+    "placebo": false
+   },
+   "custo_bps": 14.0,
+   "modelos": {
+    "P": {
+     "operacoes": 635,
+     "bruto_bps": 0.6065799452952573,
+     "liquido_bps": -13.385281629507892,
+     "funding_bps": 0.008138425196850551,
+     "acerto_bruto": 0.49291338582677163,
+     "compras": 349,
+     "bruto_compra_bps": 7.391169990396291,
+     "bruto_venda_bps": -7.672517697153205
+    },
+    "V": {
+     "operacoes": 665,
+     "bruto_bps": 4.222901562721929,
+     "liquido_bps": -9.776936783142734,
+     "funding_bps": 0.00016165413533788365,
+     "acerto_bruto": 0.48721804511278194,
+     "compras": 358,
+     "bruto_compra_bps": 12.884248736249152,
+     "bruto_venda_bps": -5.877301330186039
+    },
+    "F": {
+     "operacoes": 802,
+     "bruto_bps": 3.359688748813142,
+     "liquido_bps": -10.650771101560922,
+     "funding_bps": -0.01045985037406484,
+     "acerto_bruto": 0.5112219451371571,
+     "compras": 408,
+     "bruto_compra_bps": 1.213351360322736,
+     "bruto_venda_bps": 5.582291932833665
+    }
+   },
+   "correlacao": {
+    "P": {
+     "linear": -0.0009774847066009002,
+     "postos": -0.005612960110168896
+    },
+    "V": {
+     "linear": 0.004977245514559586,
+     "postos": -0.0022789126624523652
+    },
+    "F": {
+     "linear": 0.008244214116152095,
+     "postos": 0.0024140316965706498
+    }
+   },
+   "limite_inferior_bps": -25.56229406251945,
+   "ic95_liquido_bps": [
+    -19.62495187399855,
+    -1.51690938867794
+   ],
+   "limite_diferenca_bps": {
+    "V": -10.709310135450377,
+    "P": -7.864005187737987
+   },
+   "liquido_por_bloco_bps": [
+    6.086997896300038,
+    -13.460531218215856,
+    -11.51531334517683,
+    -19.24738989429999
+   ],
+   "liquido_com_atraso_bps": -10.692345358296036,
+   "liquido_maker_otimista_bps": -0.6507711015609234,
+   "placebo": {
+    "n": 200,
+    "mediana": -14.075460599244936,
+    "p95": -9.019756879692507,
+    "percentil": 88.0
+   },
+   "teste": {
+    "de": "2025-04-01",
+    "ate": "2026-01-31",
+    "dias": 306,
+    "pontos": 88116
+   },
+   "desvio_do_retorno_bps": 81.22191215428731
+  },
+  "ETHUSDT_15min": {
+   "veredito": "sem_vantagem_medida",
+   "criterios": {
+    "ops_200": true,
+    "limite_inferior": false,
+    "melhor_que_V": false,
+    "melhor_que_P": false,
+    "tres_de_quatro_blocos": false,
+    "atraso": false,
+    "placebo": false
+   },
+   "custo_bps": 12.0,
+   "modelos": {
+    "P": {
+     "operacoes": 2242,
+     "bruto_bps": -0.9529450881708537,
+     "liquido_bps": -12.947300841962111,
+     "funding_bps": 0.005644246208741976,
+     "acerto_bruto": 0.4928635147190009,
+     "compras": 612,
+     "bruto_compra_bps": -0.7060082246115065,
+     "bruto_venda_bps": -1.045660033261848
+    },
+    "V": {
+     "operacoes": 2255,
+     "bruto_bps": -0.08825880367846463,
+     "liquido_bps": -12.082050333611944,
+     "funding_bps": 0.0062084700665193705,
+     "acerto_bruto": 0.4904656319290466,
+     "compras": 588,
+     "bruto_compra_bps": 0.37513278344733875,
+     "bruto_venda_bps": -0.2517106652441347
+    },
+    "F": {
+     "operacoes": 2742,
+     "bruto_bps": 0.5243342845942058,
+     "liquido_bps": -11.467562360190623,
+     "funding_bps": 0.008103355215171732,
+     "acerto_bruto": 0.48723559445660103,
+     "compras": 808,
+     "bruto_compra_bps": 0.2909241665552069,
+     "bruto_venda_bps": 0.6218499905794747
+    }
+   },
+   "correlacao": {
+    "P": {
+     "linear": 0.0007300235163446004,
+     "postos": -0.008529645887940524
+    },
+    "V": {
+     "linear": 0.00012172997365589517,
+     "postos": -0.0096517109452767
+    },
+    "F": {
+     "linear": -0.000555020426503717,
+     "postos": -0.003936902590531088
+    }
+   },
+   "limite_inferior_bps": -14.919512772311963,
+   "ic95_liquido_bps": [
+    -13.538844481484142,
+    -9.375650493994776
+   ],
+   "limite_diferenca_bps": {
+    "V": -2.2083008026151343,
+    "P": -1.4171444705161156
+   },
+   "liquido_por_bloco_bps": [
+    -13.26241535344026,
+    -13.255072197131009,
+    -10.641328800458334,
+    -7.7592361024887175
+   ],
+   "liquido_com_atraso_bps": -11.875330319973765,
+   "liquido_maker_otimista_bps": -3.467562360190623,
+   "placebo": {
+    "n": 200,
+    "mediana": -12.020616796166333,
+    "p95": -10.801146320573583,
+    "percentil": 77.0
+   },
+   "teste": {
+    "de": "2025-04-01",
+    "ate": "2026-01-31",
+    "dias": 306,
+    "pontos": 88125
+   },
+   "desvio_do_retorno_bps": 36.0602205014378
+  },
+  "ETHUSDT_60min": {
+   "veredito": "sem_vantagem_medida",
+   "criterios": {
+    "ops_200": true,
+    "limite_inferior": false,
+    "melhor_que_V": false,
+    "melhor_que_P": false,
+    "tres_de_quatro_blocos": false,
+    "atraso": false,
+    "placebo": false
+   },
+   "custo_bps": 12.0,
+   "modelos": {
+    "P": {
+     "operacoes": 936,
+     "bruto_bps": 0.30390992765567154,
+     "liquido_bps": -11.686349580891337,
+     "funding_bps": 0.00974049145299156,
+     "acerto_bruto": 0.5074786324786325,
+     "compras": 452,
+     "bruto_compra_bps": 1.430653612819881,
+     "bruto_venda_bps": -0.7483383072497489
+    },
+    "V": {
+     "operacoes": 933,
+     "bruto_bps": 6.534241642746855,
+     "liquido_bps": -5.463061572687228,
+     "funding_bps": 0.0026967845659159454,
+     "acerto_bruto": 0.5080385852090032,
+     "compras": 447,
+     "bruto_compra_bps": 7.438231964957573,
+     "bruto_venda_bps": 5.702793753799962
+    },
+    "F": {
+     "operacoes": 1093,
+     "bruto_bps": 3.5788979871528324,
+     "liquido_bps": -8.429979140020084,
+     "funding_bps": -0.008877127172917006,
+     "acerto_bruto": 0.5178408051235133,
+     "compras": 588,
+     "bruto_compra_bps": 5.424627949708845,
+     "bruto_venda_bps": 1.429810426790585
+    }
+   },
+   "correlacao": {
+    "P": {
+     "linear": 0.013147114636239871,
+     "postos": 0.0010672955341234315
+    },
+    "V": {
+     "linear": 0.008227609349430544,
+     "postos": -0.004302402450140449
+    },
+    "F": {
+     "linear": 0.009696203258153156,
+     "postos": 0.0021691424758577067
+    }
+   },
+   "limite_inferior_bps": -20.550131664752517,
+   "ic95_liquido_bps": [
+    -15.861325966496848,
+    -0.956527974895078
+   ],
+   "limite_diferenca_bps": {
+    "V": -10.094351699252853,
+    "P": -3.871550203536521
+   },
+   "liquido_por_bloco_bps": [
+    -20.5976445654739,
+    1.0813281582144219,
+    -7.2742367810142,
+    -4.543543694657238
+   ],
+   "liquido_com_atraso_bps": -9.280850765916952,
+   "liquido_maker_otimista_bps": -0.4299791400200852,
+   "placebo": {
+    "n": 200,
+    "mediana": -11.643719203888303,
+    "p95": -7.939018861311895,
+    "percentil": 89.5
+   },
+   "teste": {
+    "de": "2025-04-01",
+    "ate": "2026-01-31",
+    "dias": 306,
+    "pontos": 88116
+   },
+   "desvio_do_retorno_bps": 72.06904112836668
+  }
+ }
+}

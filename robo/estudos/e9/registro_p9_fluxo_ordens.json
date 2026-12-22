@@ -1,0 +1,67 @@
+{
+ "id": "P9-fluxo-de-ordens-negocio-a-negocio",
+ "registrado_em": "2026-12-22T16:48:42+00:00",
+ "registrado_por": "Claude, a pedido do dono (Thiago): 'Começar o passo 2'. Gravado antes de baixar os negócios e antes de calcular qualquer relação entre fluxo e retorno.",
+ "estado": "regras escritas; aguarda o aval do dono para baixar e rodar",
+ "pergunta": "O fluxo negócio a negócio (quem agride, com que tamanho, no spot ou no futuro, e quanto o preço responde) prevê os próximos 15 e 60 minutos de ETH e SOL o bastante para pagar o custo na Binance?",
+ "tipo_de_afirmacao": "previsao (associação), não causal",
+ "o_que_ja_se_sabe": {
+  "M2": "O volume comprador das velas de 1 min não melhorou a previsão de 5 min do ETH e ajudou pouco em BTC e SOL.",
+  "P1": "O desequilíbrio do livro em +-1% e o posicionamento não previram 15 e 60 min: 24 células, nenhuma passou.",
+  "P2": "O desequilíbrio de agressão de 15 min, em volatilidade alta, também não passou.",
+  "novidade_do_P9": "tamanho de cada negócio, diferença entre spot e futuro e resposta do preço ao fluxo. Nada disso existe nas velas."
+ },
+ "dados": {
+  "fonte": "data.binance.vision, aggTrades mensais de ETHUSDT e SOLUSDT, spot e futuro USDT-M, sem chave",
+  "exploracao": "2024-12-01 a 2026-01-31 (o mesmo bloco do P1 e do P2)",
+  "confirmacao": "2026-02-01 a 2026-07-31: intocada e não baixada. Aberta uma única vez, só para a célula que passar",
+  "selado": "a partir de 2026-08-01: intocado. Inclui todo o fluxo gravado ao vivo pelo coletor",
+  "exposicao_previa": "Os preços deste bloco já foram usados no M2, P1, P2, P5 e P7. Antes deste registro foi medido só o tamanho do movimento (desvio dos retornos), sem direção."
+ },
+ "por_que_estes_ativos_e_prazos": {
+  "conta": "correlação mínima entre previsão e retorno para os 5% de sinais mais fortes pagarem o custo, em volatilidade alta: custo / (2,063 x desvio do retorno). Supõe distribuição normal.",
+  "custo_bps": {"BTC": 12, "ETH": 12, "SOL": 14},
+  "correlacao_minima": {
+   "15min": {"BTC": 0.19, "ETH": 0.12, "SOL": 0.12},
+   "60min": {"BTC": 0.10, "ETH": 0.06, "SOL": 0.06}
+  },
+  "decisao": "5 minutos fica fora, porque exigiria de 0,18 a 0,31. BTC fica fora por precisar de mais que ETH e SOL. A decisão é a cada 5 min, para manter o foco em M5 e M15, com saída em 15 ou 60 min.",
+  "expectativa": "Baixa. Correlações acima de 0,05 nesses prazos seriam incomuns."
+ },
+ "atributos": {
+  "P_preco": "os mesmos do M2: retornos de 1, 5, 15 e 60 min, volatilidade de 60 min, posição no intervalo de 60 min e hora do dia",
+  "V_velas": "P mais o desequilíbrio de agressão de 1, 5 e 15 min do futuro, como no M2",
+  "F_fluxo": "V mais, em janelas de 1, 5 e 15 min: (1) desequilíbrio só dos negócios grandes, acima do percentil 99 de tamanho dos 7 dias anteriores; (2) desequilíbrio do spot menos o do futuro; (3) absorção: retorno observado menos o esperado para aquele fluxo, com a relação ajustada nos 7 dias anteriores; (4) concentração: parte do volume da janela nos 10 segundos mais ativos",
+  "regra_de_tempo": "Na decisão em t só entram negócios com hora anterior a t. A entrada é o primeiro negócio do futuro a partir de t + 2 segundos. A saída é o primeiro negócio depois do prazo."
+ },
+ "modelo": "LightGBM de regressão do retorno, com os hiperparâmetros do M2 e sem busca. Walk-forward mensal: treina em todos os meses anteriores (mínimo de 4, com intervalo de 60 min antes do teste) e testa no mês seguinte.",
+ "operacao_simulada": "Compra ou vende quando a previsão está entre as 5% mais fortes, pelo limite tirado do treino. Uma posição por vez em cada célula.",
+ "custos": {
+  "principal": "taxa taker de 5 bps por lado, slippage de 1 bp por lado no ETH e 2 bps no SOL, e funding real",
+  "so_relatado": "cenário maker de 4 bps, sem modelo de preenchimento: é um limite otimista e não aprova nada"
+ },
+ "familia": "2 ativos x 2 prazos = 4 células. Como o bloco é o mesmo do P1 e do P2, a correção soma as 78 células de lá: alfa 0,05/82.",
+ "criterio_para_confirmacao": [
+  "pelo menos 200 operações",
+  "limite inferior do retorno líquido médio acima de zero (sorteio de dias inteiros, alfa 0,05/82)",
+  "F melhor que V e melhor que P na mesma célula, com limite inferior de 95% da diferença acima de zero (sorteio pareado por dia)",
+  "líquido positivo em pelo menos 3 de 4 blocos de tempo iguais",
+  "líquido positivo com 1 minuto de atraso",
+  "acima do percentil 95 de 200 placebos (previsões deslocadas em dias inteiros)"
+ ],
+ "criterio_de_parada": "Se nenhuma célula tiver retorno bruto acima do custo, a linha 'fluxo para prever direção com ordem a mercado' é encerrada neste bloco. Não se criam novos atributos, limites ou prazos depois de ver o resultado.",
+ "poder_estatistico": "Observações independentes para detectar correlação de 0,05 com 80% de poder: 2.473 (um teste) a 5.225 (18 testes). Os 10 meses de teste têm cerca de 29 mil janelas de 15 min e 7 mil de 60 min por ativo.",
+ "livro_ao_vivo": {
+  "situacao": "21 arquivos por ativo entre 22/11 e 21/12/2026, 19 dias quase completos. Faltam 05 a 13/12, e 04 e 14/12 estão parciais.",
+  "uso": "Nenhum neste estudo. São cerca de 1.800 janelas independentes de 15 min por ativo, pouco para um teste, e estão na área selada. Usá-lo exige registro próprio e autorização do dono."
+ },
+ "rivais": [
+  "olhar o futuro: hora do negócio, percentil de tamanho e ajuste da absorção (só passado; teste que corta o futuro)",
+  "o fluxo só acompanha o preço e não o antecede (controle: modelos P e V)",
+  "acaso e muitas tentativas no mesmo bloco (alfa somado e confirmação separada)",
+  "custo: entrada pior justamente quando o fluxo é forte (slippage fixo é hipótese; atraso como sensibilidade)",
+  "regime de 2025 (blocos de tempo)"
+ ],
+ "fora_de_escopo": "motor, C2, A1, gravador, configurações, ordens (nem demo), a confirmação e o selado",
+ "entregaveis": "baixar_p9.py, rodar_p9.py, tests/test_p9_estudo.py (dados sintéticos), resultados/p9.json e uma linha no P1-P5.md"
+}
