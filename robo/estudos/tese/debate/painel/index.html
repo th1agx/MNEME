@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MNEME: mesa de análise simulada</title>
+<link rel="icon" href="/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/painel.css">
+</head>
+<body>
+<a class="pular" href="#grafico-titulo">Ir para o gráfico</a>
+<header class="barra">
+  <img src="/logo.png" alt="MNEME" height="22">
+  <nav aria-label="Trilha" id="trilhas">
+    <button data-origem="vivo" aria-pressed="true">Ao vivo</button>
+    <button data-origem="ensaio3" aria-pressed="false">Histórico: ensaio 3</button>
+    <button data-origem="ensaio2" aria-pressed="false">Histórico: ensaio 2</button>
+    <button data-origem="ensaio" aria-pressed="false">Histórico: ensaio 1</button>
+    <button data-origem="rodada" aria-pressed="false">Histórico: rodada</button>
+  </nav>
+  <p class="simulado"><b>Simulado</b> Nenhuma ordem é enviada</p>
+</header>
+<p class="faixa" id="faixa" role="status"></p>
+
+<main>
+  <section class="painel mercado" aria-labelledby="grafico-titulo">
+    <div class="ativos" id="ativos" role="group" aria-label="Ativo"></div>
+    <div class="cabeca">
+      <h1 id="grafico-titulo" tabindex="-1">BTCUSDT perpétuo</h1>
+      <div class="opcoes" id="tempos" role="group" aria-label="Tempo gráfico">
+        <button data-tempo="5min" aria-pressed="false">M5</button>
+        <button data-tempo="15min" aria-pressed="true">M15</button>
+        <button data-tempo="1h" aria-pressed="false">H1</button>
+        <button data-tempo="4h" aria-pressed="false">H4</button>
+      </div>
+      <p class="leitura" id="leitura"></p>
+      <button id="ultimas">Ir para o fim</button>
+    </div>
+    <div class="camadas" id="camadas" role="group" aria-label="Técnicas no gráfico">
+      <button data-camada="niveis" aria-pressed="true">Suportes e resistências</button>
+      <button data-camada="tendencia" aria-pressed="true">LTA e LTB</button>
+      <button data-camada="zonas" aria-pressed="true">FVG e order blocks</button>
+      <button data-camada="referencias" aria-pressed="true">POC e VWAP</button>
+      <button data-camada="fibonacci" aria-pressed="false">Fibonacci</button>
+      <span class="apoio">Traço cheio: a IA recebe. Pontilhado: só visual.</span>
+    </div>
+    <div id="grafico" class="grafico" tabindex="0" role="img" aria-label="Gráfico de velas"></div>
+  </section>
+
+  <section class="painel decisoes" aria-labelledby="decisoes-titulo">
+    <div class="cabeca"><h2 id="decisoes-titulo">Decisões</h2><span class="apoio" id="proxima"></span></div>
+    <div id="lista" class="lista"></div>
+  </section>
+
+  <section class="painel" aria-labelledby="tecnicas-titulo">
+    <div class="cabeca"><h2 id="tecnicas-titulo">Técnicas em uso</h2><span class="apoio" id="tecnicas-quando"></span></div>
+    <div class="rolagem" id="tecnicas"></div>
+  </section>
+
+  <section class="painel" aria-labelledby="analise-titulo">
+    <div class="cabeca"><h2 id="analise-titulo">Análise em andamento</h2></div>
+    <div id="analise" class="analise"></div>
+    <pre id="pensando" class="pensando" tabindex="0" hidden></pre>
+  </section>
+
+  <section class="painel posicoes" aria-labelledby="posicoes-titulo">
+    <div class="cabeca"><h2 id="posicoes-titulo">Operações simuladas</h2>
+      <label class="risco">Risco por operação em US$ <input id="risco" type="number" min="0" step="any" inputmode="decimal" placeholder="opcional"></label></div>
+    <div id="resumo" class="resumo"></div>
+    <div class="rolagem" id="tabela"></div>
+  </section>
+
+  <section class="painel mesa" aria-labelledby="mesa-titulo">
+    <div class="cabeca"><h2 id="mesa-titulo">Raciocínio</h2><span class="apoio" id="mesa-caso"></span></div>
+    <div class="colunas" id="mesa"></div>
+    <div id="apoio-caso"></div>
+  </section>
+</main>
+<script type="module" src="/painel.js"></script>
+</body>
+</html>
