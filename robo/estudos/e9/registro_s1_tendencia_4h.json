@@ -1,0 +1,36 @@
+{
+ "id": "S1-tendencia-4h-ao-vivo-simulado",
+ "registrado_em": "2026-12-22T17:43:57+00:00",
+ "registrado_por": "Claude, com autorização do dono (Thiago): 'Pode colocar', em 22/12/2026. Gravado antes da primeira operação.",
+ "o_que_e": "A regra F1 momentum de 4 h do P4 rodando ao vivo, em simulado, sem ordens e sem chave. É um acompanhamento em dado novo, não uma aprovação: no P4 o veredito foi 'inconclusiva_promissora'.",
+ "regra_em_uma_frase": "Continua até 20/06/2027, a não ser que perca 10% desde o topo; nesse dia, se estiver no prejuízo, morre; se estiver no lucro, o dono decide o próximo passo.",
+ "inicio": "2026-12-22T20:00:00+00:00",
+ "exame": "2027-06-20T20:00:00+00:00",
+ "queda_maxima": 0.10,
+ "saldo_ficticio_usd": 1000,
+ "pares": ["BTCUSDT", "ETHUSDT", "SOLUSDT"],
+ "janelas": [30, 90, 180],
+ "atr_velas": 14,
+ "stop_atr": 3,
+ "risco_por_perna": 0.01,
+ "exposicao_maxima_por_perna": 1.0,
+ "stop_extra": 0.0005,
+ "trilhas": {
+  "principal": {"nome": "Compra e venda (futuros)", "taxa": 0.0005, "slippage": {"BTCUSDT": 0.0001, "ETHUSDT": 0.0001, "SOLUSDT": 0.0002}, "vende": true, "funding": true},
+  "spot": {"nome": "Só compra (spot)", "taxa": 0.001, "slippage": {"BTCUSDT": 0.0001, "ETHUSDT": 0.0001, "SOLUSDT": 0.0002}, "vende": false, "funding": false}
+ },
+ "regra": "Nove pernas iguais (3 moedas x 3 janelas). Compra quando o retorno da janela fica positivo e vende quando fica negativo, no fechamento da vela de 4 h, com entrada na abertura da hora seguinte. Stop fixo a 3 ATR. Começa zerada: cada perna espera a primeira troca de sinal.",
+ "por_que_esta_regra": "É a mais simples das quatro famílias do P4. As quatro ficaram parecidas (8,5% a 10% ao ano), mas a escolha foi feita conhecendo esses números, então o resultado ao vivo tende a ser pior que o histórico.",
+ "trilha_spot": "Só informativa, não decide nada. Usa o preço do futuro como aproximação do spot. Medida no histórico em 22/12/2026, depois do P4, portanto exploratória: 8,8% ao ano, queda de 10,7%, com perda em 2022.",
+ "o_que_o_historico_diz": {
+  "periodo": "2021-08 a 2026-01, retornos somados sobre capital constante",
+  "ao_ano": 0.0996, "maior_queda": 0.0876, "acerto": 0.31, "operacoes_por_dia": 2.8,
+  "chance_de_lucro_em_180_dias": {"igual_ao_historico": 0.73, "metade_da_forca": 0.59, "sem_vantagem": 0.45},
+  "chance_de_queda_maior_que_10pct_em_180_dias": {"igual_ao_historico": 0.03, "metade_da_forca": 0.09, "sem_vantagem": 0.20}
+ },
+ "limite_deste_teste": "Seis meses no lucro não provam vantagem: 45% das estratégias sem vantagem também estariam no lucro. Servem para derrubar o que é ruim, medir o atraso e o preço reais e dar base para a decisão do dono.",
+ "area_selada": "As velas de novembro e dezembro de 2026 servem só para calcular os indicadores de partida. Nenhum resultado anterior ao início é calculado nesse período.",
+ "meta_e_limite_do_dia": "Não se aplicam aqui, porque mudariam a regra medida no P4. Precisam entrar antes de qualquer dinheiro real.",
+ "regras_de_honestidade": "Nenhuma mudança de regra, moeda ou janela durante o teste. Falha do computador não apaga operação: ao voltar, ela é registrada como atrasada. Toda perda aparece no painel.",
+ "fora_de_escopo": "motor, C2, desafiantes, gravador, servidor A1, ordens (nem demo), Telegram"
+}
