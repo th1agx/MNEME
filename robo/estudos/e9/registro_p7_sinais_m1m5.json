@@ -1,0 +1,46 @@
+{
+ "id": "P7-sinais-call-put-m1-m5",
+ "registrado_em": "2026-12-22T03:30:00+00:00",
+ "registrado_por": "Claude, a pedido do dono (Thiago): 'Pode montar' o estudo de sinais CALL e PUT em M1 e M5 no simulado, com registro antes e uma meta diária. Gravado antes de qualquer cálculo do P7.",
+ "pergunta": "Estratégias de sinais do estilo dos grupos de opções de expiração fixa (M1 e M5) acertam acima do empate do payout em BTC, ETH e SOL? E quanto a gestão 'para quando fica no verde' faz dias verdes parecerem vantagem?",
+ "tipo_de_afirmacao": "previsão (acerto) e descrição (gestão de banca)",
+ "dados": {
+  "fonte": "velas de 1 minuto do perpétuo USDT-M da Binance, já baixadas (dados/binance_vision/klines_1m), BTC, ETH e SOL. Nenhum download.",
+  "desenvolvimento": "2021-08-01 a 2024-12-31",
+  "fora_da_amostra": "2025-01-01 a 2026-01-31",
+  "confirmacao_e_selado": "2026-02-01 em diante: intocados",
+  "fora_do_estudo": "Forex e ouro: só há 2 dias de velas de 1 minuto no Mac. As plataformas de opções usam ativos OTC próprios, que não existem fora delas: o resultado vale para o preço real do mercado, não para o OTC."
+ },
+ "exposicao_previa": "O laboratório já mediu em cripto setups parecidos (três velas, reversão de movimento forte, engolfo) de 1 a 15 minutos, sem vantagem, e a C2 do ETH 1m/5m segue em confirmação no servidor. Por isso S3 não é independente do que já foi visto. As regras abaixo são as versões mais comuns dos grupos, escritas aqui sem ajuste.",
+ "modalidade": "Entrada no fechamento da vela t (= abertura de t+1). CALL ganha se o fechamento da vela de expiração passa da abertura dela; PUT, o contrário; igual devolve a entrada e fica fora do acerto. Payout de 85% como hipótese (empate 54,05%); sensibilidade com 80% (55,56%).",
+ "estrategias": {
+  "S1_mhi_minoria_m1": "Blocos de 5 minutos alinhados ao relógio (:00, :05...). Cores das 3 últimas velas de 1 minuto do bloco; se alguma for neutra, sem sinal. Aposta na cor da minoria na 1ª vela do bloco seguinte, expiração de 1 minuto.",
+  "S2_mhi_maioria_m1": "O mesmo, apostando na cor da maioria.",
+  "S3_reversao_tres_m5": "Velas de 5 minutos. Depois de 3 seguidas da mesma cor, aposta na cor contrária na vela seguinte, expiração de 5 minutos.",
+  "S4_continuacao_forte_m5": "Velas de 5 minutos. Se o corpo for pelo menos 70% da amplitude e a amplitude passar da mediana das 20 anteriores, aposta na mesma cor na vela seguinte, expiração de 5 minutos.",
+  "S0_moeda": "Controle: direção sorteada nos mesmos horários de S1. Não é testado: mostra o que a gestão faz sem nenhuma vantagem."
+ },
+ "testes": {
+  "familia": "12 células = 4 estratégias x 3 ativos. Holm sobre as 12, alfa 0,05, unilateral contra 54,05%.",
+  "intervalo": "Wilson e, como checagem de dependência, bootstrap por dias",
+  "placebo": "200 sorteios da direção nos mesmos horários; percentil do acerto real",
+  "atraso": "entrada 1 vela depois (1 minuto em M1, 5 minutos em M5), mesma expiração"
+ },
+ "veredito_por_celula": {
+  "candidata": "todos: (1) p de Holm < 0,05 no desenvolvimento; (2) acerto > 54,05% fora da amostra; (3) acerto > 54,05% em pelo menos 3 de 5 períodos (2021-08/12, 2022, 2023, 2024, 2025-01/2026-01); (4) acima do percentil 95 do placebo; (5) acerto > 54,05% com 1 vela de atraso",
+  "inconclusiva": "acerto > 54,05% no desenvolvimento e fora da amostra, sem atender (1)",
+  "sem_vantagem_medida": "o resto, nestas condições"
+ },
+ "gestao_de_banca": {
+  "o_que_e": "Descrição, não teste. Simula uma gestão de banca comum, nos sinais de cada estratégia, juntando os 3 ativos em ordem de horário.",
+  "banca": "começa em 100; entrada fixa de 10 (10% da banca inicial); sem martingale; sem entrada se a banca for menor que 10",
+  "dia": "a partir das 12:00 UTC (9h de Brasília), no máximo 10 entradas",
+  "G1_para_no_verde": "para no primeiro momento em que o resultado do dia fica positivo, ou depois de 3 perdas seguidas",
+  "G2_meta_e_limite": "para com +20% ou -30% da banca do início do dia, ou com 10 entradas",
+  "relatado": "porcentagem de dias verdes, banca final, maior queda, dias até zerar (se zerar), para S0 e para cada estratégia, no período todo"
+ },
+ "poder_estatistico": "S1 e S2 dão cerca de 1 sinal a cada 5 minutos por ativo: mais de 100 mil sinais no desenvolvimento. Com isso, um acerto real de 54,6% (0,5 ponto acima do empate) já seria detectável. S3 e S4 dão menos, mas ainda dezenas de milhares.",
+ "rivais": ["acaso: muitos sinais seguidos dependem da mesma tendência (bootstrap por dias)", "regime: vale só num ano (quebra por período)", "o preço real não é o OTC das plataformas", "payout real menor que 85% (sensibilidade de 80%)"],
+ "fora_de_escopo": "robô, motor, C2, A1, gravador oficial, configurações, Telegram, ordens (nem demo), otimização, estratégias novas depois de ver o resultado",
+ "entregaveis": "rodar_p7.py, tests/test_p7_estudo.py, resultados/p7.json e uma linha no P1-P5.md"
+}
