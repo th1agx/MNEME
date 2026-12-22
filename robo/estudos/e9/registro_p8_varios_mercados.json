@@ -1,0 +1,74 @@
+{
+ "id": "P8-tendencia-em-varios-mercados",
+ "registrado_em": "2026-12-22T15:20:00+00:00",
+ "registrado_por": "Claude, a pedido do dono (Thiago): 'Monte o teste'. Gravado antes de baixar ou calcular qualquer dado do P8.",
+ "pergunta": "Regras simples de tendência somadas, com tamanho pela volatilidade, numa carteira de cripto, câmbio e ouro em velas de 4 h, têm retorno líquido positivo? Juntar mercados e dimensionar pela volatilidade melhora o resultado?",
+ "tipo_de_afirmacao": "previsao",
+ "motivo": "Pesquisa externa de 22/12/2026 (estudos/pesquisa_externa_2026-12-22.md). O método é o publicado por Rob Carver: previsões contínuas, várias velocidades, volatilidade alvo, multiplicador de diversificação e faixa de não negociação. O P4 deu positivo em 4 h, mas só em BTC, ETH e SOL.",
+ "hipoteses": {
+  "H1_principal": "A carteira com os 11 mercados tem retorno líquido positivo.",
+  "H2_mercados": "A carteira com os 11 mercados tem Sharpe maior que a de cripto sozinha, na mesma volatilidade alvo e no mesmo período.",
+  "H3_tamanho": "Dimensionar pela volatilidade corrente tem Sharpe maior que dimensionar por uma volatilidade fixa, medida só no aquecimento."
+ },
+ "dados": {
+  "cripto": "klines de 1 h do perpétuo e funding de BTC, ETH e SOL, já baixados no P3 (2021-01 a 2026-01).",
+  "cambio_e_ouro": "Dukascopy, velas de 1 h: EURUSD, GBPUSD, USDJPY, AUDUSD, USDCAD, USDCHF, NZDUSD e XAUUSD, BID de 2010-01 a 2026-01. ASK só em janeiro, abril, julho e outubro, para medir o spread. Horas sem volume são mercado fechado e saem.",
+  "juros": "FRED, taxas interbancárias de 3 meses (OCDE), mensais, das 8 moedas. Só entram no custo de carregar a posição, nunca no sinal.",
+  "periodo_comum": "2021-08-01 a 2026-01-31, com os 11 mercados",
+  "desenvolvimento": "2021-08-01 a 2024-12-31",
+  "fora_da_amostra": "2025-01-01 a 2026-01-31",
+  "periodo_longo": "2011-01-01 a 2026-01-31, só câmbio e ouro",
+  "confirmacao": "2026-02-01 a 2026-07-31: intocada, não é baixada",
+  "selado": "a partir de 2026-08-01: intocado, não é baixado"
+ },
+ "exposicao_previa": "Quem registra conhece o resultado do P4 e do P6 em cripto e, em linhas gerais, a história dos preços: sabe que o ouro subiu muito em 2024 e 2025 e que tendência em câmbio rendeu pouco na última década. O fora da amostra é, por isso, só parcialmente fora da amostra. Nenhum cálculo de tendência em câmbio ou ouro foi feito neste projeto nesses horizontes.",
+ "estrategia": {
+  "vela": "4 h em UTC. A decisão usa o fechamento da vela t e executa na abertura da vela seguinte do próprio mercado.",
+  "volatilidade": "Desvio padrão exponencial dos retornos de 4 h, span de 210 velas em cripto e 150 em câmbio e ouro (cerca de 35 dias corridos nos dois).",
+  "regra_medias": "Diferença entre médias exponenciais rápida e lenta, dividida pelo desvio do preço: (16,64), (32,128), (64,256), (128,512).",
+  "regra_rompimento": "Posição do fechamento no canal de N velas, suavizada por média exponencial de N/4: N em {40, 80, 160, 320}.",
+  "escala": "Cada previsão é multiplicada por um fator para ter módulo médio 10, limitada a 20. Os fatores e o multiplicador da soma saem de um passeio aleatório simulado, sem usar dado de mercado.",
+  "soma": "As 8 previsões têm o mesmo peso. Nenhuma é escolhida ou retirada pelo resultado.",
+  "pesos": "Um terço para cada grupo (cripto, câmbio, ouro), dividido igualmente dentro do grupo.",
+  "tamanho": "volatilidade alvo de 15% ao ano x peso x multiplicador de diversificação x previsão/10 / volatilidade anual do mercado. O multiplicador é recalculado todo mês só com o passado, com correlações negativas tratadas como zero e teto de 2,5.",
+  "faixa": "Só negocia quando a posição se afasta mais de 10% da posição média (previsão 10), e vai até a borda da faixa.",
+  "lados": "compra e venda"
+ },
+ "custos": {
+  "cripto": "taker de 5 bps por lado, mais slippage de 1 bp (BTC, ETH) ou 2 bps (SOL), e funding real",
+  "cambio_e_ouro": "metade do spread mediano medido de cada mercado, mais 0,35 bp de comissão e 0,5 bp de slippage por lado",
+  "carregar": "câmbio: diferença de juros entre as moedas, conforme o lado; ouro: juro do dólar, pago por quem compra e recebido por quem vende; mais 1% ao ano de margem da corretora sobre a posição, sempre contra (hipótese)",
+  "sensibilidade": "custos de negociação em dobro; execução uma vela depois; margem da corretora de 2% ao ano"
+ },
+ "referencias": {
+  "so_comprado": "os mesmos mercados, pesos e volatilidade alvo, com previsão fixa em +10: mede quanto é só a alta dos mercados",
+  "so_cripto": "a mesma receita, só no grupo cripto",
+  "so_cambio_e_ouro": "a mesma receita, meio a meio",
+  "volatilidade_fixa": "a mesma receita, com a volatilidade congelada na mediana do aquecimento de cada mercado",
+  "pesos_iguais": "peso igual por mercado em vez de por grupo, só como sensibilidade"
+ },
+ "testes": {
+  "intervalo": "bootstrap circular em blocos de 20 dias do retorno diário líquido, 95%",
+  "comparacoes": "H2 e H3: diferença de Sharpe em bootstrap pareado, blocos de 20 dias; Holm para as duas",
+  "placebo": "200 deslocamentos circulares das previsões contra os preços, iguais para todos os mercados, em semanas inteiras (mínimo de 5)",
+  "quebras_relatadas_sem_escolha": "por período, grupo, mercado, regra e lado; sem cada grupo; alfa e beta contra a referência só comprada"
+ },
+ "veredito_H1": {
+  "evidencia_forte": "todos os itens de 'merece_sombra' e limite inferior do intervalo acima de zero no período comum inteiro",
+  "merece_sombra": "todos: (1) Sharpe líquido de pelo menos 0,5 no período comum; (2) líquido positivo no desenvolvimento e no fora da amostra; (3) positivo em pelo menos 3 dos 5 períodos; (4) pelo menos 2 dos 3 grupos positivos; (5) pelo menos 6 das 8 regras positivas; (6) positivo com custo em dobro, com atraso e com margem de 2%; (7) acima do percentil 95 do placebo; (8) alfa positivo contra a referência só comprada; (9) positivo no período longo de câmbio e ouro",
+  "nao_merece": "o resto. Vale só para estas regras, mercados, custos e período",
+  "observacao": "'merece_sombra' é mais fácil que 'candidata' dos estudos P4 e P6: não exige significância, porque com 4,5 anos ela pediria Sharpe perto de 1. É só uma recomendação ao dono para acompanhar em simulado, sem ordens. Não é aprovação nem prova de vantagem."
+ },
+ "poder_estatistico": "Com 4,5 anos, um Sharpe verdadeiro de 0,76 dá t de cerca de 1,6: o teste provavelmente não prova nada sozinho. Os 15 anos de câmbio e ouro detectam Sharpe a partir de cerca de 0,5.",
+ "rivais": [
+  "alta geral dos mercados, sobretudo ouro e BTC (referência só comprada, alfa, placebo, resultado sem cada grupo)",
+  "um único mercado carrega tudo (quebra por mercado)",
+  "o ganho vem de custo subestimado: margem da corretora e spread fora do horário bom (sensibilidades)",
+  "olhar o futuro (teste que corta os dados no meio e confere que as posições anteriores não mudam)",
+  "artefato de dado: buracos de fim de semana e feriados na fonte de câmbio",
+  "escolha dos mercados feita hoje: BTC, ETH e SOL sobreviveram e subiram"
+ ],
+ "fora_de_escopo": "motor, gravador, C2, A1, configurações, ordens (nem demo), carry como regra de sinal, índices e outras commodities, modelo de volatilidade do MNEME, ajuste de parâmetros, regras novas depois de ver o resultado, a confirmação e o selado",
+ "proximo_passo_se_merece_sombra": "apresentar ao dono e pedir autorização para acompanhar em simulado, com critérios de parada escritos antes",
+ "entregaveis": "baixar_p8.py, rodar_p8.py, tests/test_p8_estudo.py (dados sintéticos), resultados/p8.json e uma linha no P1-P5.md"
+}

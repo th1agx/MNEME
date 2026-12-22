@@ -1,0 +1,466 @@
+{
+ "registro": "estudos/e9/registro_p8_varios_mercados.json",
+ "veredito_H1": "nao_merece",
+ "itens": {
+  "sharpe_0_5": true,
+  "dev_e_oos_positivos": true,
+  "tres_de_cinco_periodos": true,
+  "dois_de_tres_grupos": true,
+  "seis_de_oito_regras": true,
+  "sensibilidades_positivas": true,
+  "acima_do_placebo": false,
+  "alfa_positivo": true,
+  "periodo_longo_positivo": true
+ },
+ "principal": {
+  "tudo": {
+   "sharpe": 0.7035,
+   "ao_ano": 0.1363,
+   "maior_queda": 0.238,
+   "total": 0.6144,
+   "vol_ao_ano": 0.1938
+  },
+  "desenvolvimento": {
+   "sharpe": 0.4159,
+   "ao_ano": 0.0765,
+   "maior_queda": 0.238,
+   "total": 0.2619,
+   "vol_ao_ano": 0.184
+  },
+  "fora_da_amostra": {
+   "sharpe": 1.4652,
+   "ao_ano": 0.3249,
+   "maior_queda": 0.1517,
+   "total": 0.3525,
+   "vol_ao_ano": 0.2218
+  },
+  "ic95_retorno_ao_ano": [
+   -0.021728530975118465,
+   0.2994381232969815
+  ],
+  "ic95_sharpe": [
+   -0.10791417033757411,
+   1.5192974049467642
+  ],
+  "por_periodo": {
+   "2021": -0.05192960733075817,
+   "2022": 0.1159523379955532,
+   "2023": 0.08396462769123583,
+   "2024": 0.1139162839491678,
+   "2025": 0.35254041249357837
+  },
+  "por_grupo": {
+   "cripto": 0.2764516528455503,
+   "cambio": -0.13981222352983935,
+   "ouro": 0.477804625483066
+  },
+  "por_mercado": {
+   "BTCUSDT": 0.0715746916037733,
+   "ETHUSDT": 0.06370946744705291,
+   "SOLUSDT": 0.14116749379472404,
+   "EURUSD": -0.025836274972979113,
+   "GBPUSD": -0.003516496694507692,
+   "USDJPY": 0.045536115064269994,
+   "AUDUSD": -0.048023390054063086,
+   "USDCAD": -0.047688857964646766,
+   "USDCHF": -0.025094983116609806,
+   "NZDUSD": -0.035188335791302865,
+   "XAUUSD": 0.477804625483066
+  },
+  "por_lado": {
+   "compra": 0.8239394314118793,
+   "venda": -0.20949537661310225
+  },
+  "bruto": 0.8745891676135105,
+  "custo_negociacao": -0.08221992368066101,
+  "carrego": -0.17792518913407235,
+  "alfa_ao_ano_contra_so_comprado": 0.0956154721416494,
+  "beta_contra_so_comprado": 0.25979281105523855,
+  "exposicao_bruta": {
+   "media": 1.8857285743280876,
+   "maxima": 4.184262530046657
+  },
+  "ajustes_por_dia": 33.379939209726444,
+  "giro_ao_ano": 93.32060036367503,
+  "multiplicador": {
+   "primeiro": 1.8555181273642898,
+   "ultimo": 1.7637194210527323
+  }
+ },
+ "placebo_sharpe": {
+  "n": 200,
+  "mediana": 0.053947237410474205,
+  "p95": 0.8531650014415417,
+  "percentil": 92.0
+ },
+ "comparacoes": {
+  "H2_mercados_contra_so_cripto": {
+   "diferenca": 0.0570664686802731,
+   "ic95": [
+    -0.7897582056255558,
+    0.9810954557717456
+   ],
+   "p_unilateral": 0.4450554944505549,
+   "p_holm": 0.4450554944505549
+  },
+  "H3_vol_corrente_contra_vol_fixa": {
+   "diferenca": 0.30600522307122413,
+   "ic95": [
+    -0.03235251979309394,
+    0.6475739854075113
+   ],
+   "p_unilateral": 0.039896010398960104,
+   "p_holm": 0.07979202079792021
+  }
+ },
+ "referencias": {
+  "so_comprado": {
+   "sharpe": 1.0698,
+   "ao_ano": 0.1567,
+   "maior_queda": 0.2738,
+   "total": 0.7064,
+   "vol_ao_ano": 0.1465
+  },
+  "so_cripto": {
+   "sharpe": 0.6465,
+   "ao_ano": 0.1182,
+   "maior_queda": 0.2745,
+   "total": 0.5329,
+   "vol_ao_ano": 0.1829
+  },
+  "so_cambio_e_ouro": {
+   "sharpe": 0.4565,
+   "ao_ano": 0.098,
+   "maior_queda": 0.2378,
+   "total": 0.4417,
+   "vol_ao_ano": 0.2147
+  },
+  "volatilidade_fixa": {
+   "sharpe": 0.3975,
+   "ao_ano": 0.0828,
+   "maior_queda": 0.2399,
+   "total": 0.373,
+   "vol_ao_ano": 0.2082
+  },
+  "pesos_iguais": {
+   "sharpe": 0.1123,
+   "ao_ano": 0.0213,
+   "maior_queda": 0.2806,
+   "total": 0.0961,
+   "vol_ao_ano": 0.1899
+  }
+ },
+ "sem_o_grupo": {
+  "cripto": {
+   "sharpe": 0.4565,
+   "ao_ano": 0.098,
+   "maior_queda": 0.2378,
+   "total": 0.4417,
+   "vol_ao_ano": 0.2147
+  },
+  "cambio": {
+   "sharpe": 1.0316,
+   "ao_ano": 0.205,
+   "maior_queda": 0.2229,
+   "total": 0.9238,
+   "vol_ao_ano": 0.1987
+  },
+  "ouro": {
+   "sharpe": 0.2453,
+   "ao_ano": 0.0435,
+   "maior_queda": 0.2694,
+   "total": 0.1962,
+   "vol_ao_ano": 0.1774
+  }
+ },
+ "por_regra": {
+  "media_16_64": {
+   "sharpe": 0.5315,
+   "ao_ano": 0.0996,
+   "maior_queda": 0.2149,
+   "total": 0.4488,
+   "vol_ao_ano": 0.1874
+  },
+  "media_32_128": {
+   "sharpe": 0.4622,
+   "ao_ano": 0.0854,
+   "maior_queda": 0.2418,
+   "total": 0.3848,
+   "vol_ao_ano": 0.1847
+  },
+  "media_64_256": {
+   "sharpe": 0.5549,
+   "ao_ano": 0.1044,
+   "maior_queda": 0.3656,
+   "total": 0.4704,
+   "vol_ao_ano": 0.1881
+  },
+  "media_128_512": {
+   "sharpe": 0.661,
+   "ao_ano": 0.1284,
+   "maior_queda": 0.3886,
+   "total": 0.5787,
+   "vol_ao_ano": 0.1943
+  },
+  "rompimento_40": {
+   "sharpe": 0.7422,
+   "ao_ano": 0.1349,
+   "maior_queda": 0.1974,
+   "total": 0.6081,
+   "vol_ao_ano": 0.1818
+  },
+  "rompimento_80": {
+   "sharpe": 0.6025,
+   "ao_ano": 0.106,
+   "maior_queda": 0.166,
+   "total": 0.4777,
+   "vol_ao_ano": 0.176
+  },
+  "rompimento_160": {
+   "sharpe": 0.4487,
+   "ao_ano": 0.0806,
+   "maior_queda": 0.2551,
+   "total": 0.3634,
+   "vol_ao_ano": 0.1797
+  },
+  "rompimento_320": {
+   "sharpe": 0.6145,
+   "ao_ano": 0.1128,
+   "maior_queda": 0.3118,
+   "total": 0.5084,
+   "vol_ao_ano": 0.1836
+  }
+ },
+ "sensibilidades": {
+  "custo_2x": {
+   "sharpe": 0.6091,
+   "ao_ano": 0.1181,
+   "maior_queda": 0.2524,
+   "total": 0.5322,
+   "vol_ao_ano": 0.1939
+  },
+  "atraso_1_vela": {
+   "sharpe": 0.6693,
+   "ao_ano": 0.13,
+   "maior_queda": 0.2433,
+   "total": 0.5859,
+   "vol_ao_ano": 0.1942
+  },
+  "margem_2pct": {
+   "sharpe": 0.6134,
+   "ao_ano": 0.1189,
+   "maior_queda": 0.249,
+   "total": 0.5358,
+   "vol_ao_ano": 0.1938
+  }
+ },
+ "periodo_longo_2011_2026": {
+  "cambio_e_ouro": {
+   "sharpe": 0.1764,
+   "ao_ano": 0.0355,
+   "maior_queda": 0.5319,
+   "total": 0.5362,
+   "vol_ao_ano": 0.2014,
+   "ic95_sharpe": [
+    -0.3272547276946333,
+    0.678728123363163
+   ]
+  },
+  "so_cambio": {
+   "sharpe": -0.4867,
+   "ao_ano": -0.0999,
+   "maior_queda": 1.6059,
+   "total": -1.5078,
+   "vol_ao_ano": 0.2052,
+   "ic95_sharpe": [
+    -0.9370755034581454,
+    -0.03755299185936668
+   ]
+  },
+  "so_ouro": {
+   "sharpe": 0.504,
+   "ao_ano": 0.1026,
+   "maior_queda": 0.4606,
+   "total": 1.5488,
+   "vol_ao_ano": 0.2036,
+   "ic95_sharpe": [
+    -0.0177462356406008,
+    0.9963582122517832
+   ]
+  },
+  "cambio_e_ouro_so_comprado": {
+   "sharpe": 0.3631,
+   "ao_ano": 0.0482,
+   "maior_queda": 0.5344,
+   "total": 0.728,
+   "vol_ao_ano": 0.1328,
+   "ic95_sharpe": [
+    -0.1624548137105094,
+    0.8743504606302286
+   ]
+  }
+ },
+ "longo_por_ano": {
+  "2011": 0.10327564326788652,
+  "2012": -0.07614554869184836,
+  "2013": 0.09836959619836688,
+  "2014": 0.07037882510640787,
+  "2015": -0.022257431415007984,
+  "2016": -0.02466025804635444,
+  "2017": -0.09926194109306637,
+  "2018": 0.04523658493805682,
+  "2019": -0.10182524675170927,
+  "2020": 0.19092092770050176,
+  "2021": -0.20487283049093125,
+  "2022": 0.07565159687337743,
+  "2023": -0.046971797154373454,
+  "2024": 0.10377894298478679,
+  "2025": 0.24406132239227343,
+  "2026": 0.18049967809278725
+ },
+ "dados": {
+  "BTCUSDT": {
+   "barras": 11142,
+   "de": "2021-01-01 00:00:00+00:00",
+   "ate": "2026-01-31 20:00:00+00:00",
+   "custo_por_lado_bps": 6.000000000000001,
+   "maior_buraco_dias": 0.16666666666666666,
+   "maior_salto": 0.14733912892746415
+  },
+  "ETHUSDT": {
+   "barras": 11142,
+   "de": "2021-01-01 00:00:00+00:00",
+   "ate": "2026-01-31 20:00:00+00:00",
+   "custo_por_lado_bps": 6.000000000000001,
+   "maior_buraco_dias": 0.16666666666666666,
+   "maior_salto": 0.13987572555439787
+  },
+  "SOLUSDT": {
+   "barras": 11142,
+   "de": "2021-01-01 00:00:00+00:00",
+   "ate": "2026-01-31 20:00:00+00:00",
+   "custo_por_lado_bps": 7.0,
+   "maior_buraco_dias": 0.16666666666666666,
+   "maior_salto": 0.30300272975432185
+  },
+  "EURUSD": {
+   "barras": 25925,
+   "de": "2010-01-01 00:00:00+00:00",
+   "ate": "2026-01-30 20:00:00+00:00",
+   "custo_por_lado_bps": 1.0131620811347701,
+   "maior_buraco_dias": 3.0,
+   "maior_salto": 0.03181032048567001
+  },
+  "GBPUSD": {
+   "barras": 25923,
+   "de": "2010-01-01 00:00:00+00:00",
+   "ate": "2026-01-30 20:00:00+00:00",
+   "custo_por_lado_bps": 1.2241083750391712,
+   "maior_buraco_dias": 3.0,
+   "maior_salto": 0.07659232496960622
+  },
+  "USDJPY": {
+   "barras": 25924,
+   "de": "2010-01-01 00:00:00+00:00",
+   "ate": "2026-01-30 20:00:00+00:00",
+   "custo_por_lado_bps": 1.0517349203147142,
+   "maior_buraco_dias": 3.0,
+   "maior_salto": 0.04524576315928397
+  },
+  "AUDUSD": {
+   "barras": 25920,
+   "de": "2010-01-01 00:00:00+00:00",
+   "ate": "2026-01-30 20:00:00+00:00",
+   "custo_por_lado_bps": 1.5440053361293278,
+   "maior_buraco_dias": 3.0,
+   "maior_salto": 0.040435082872928185
+  },
+  "USDCAD": {
+   "barras": 25923,
+   "de": "2010-01-01 00:00:00+00:00",
+   "ate": "2026-01-30 20:00:00+00:00",
+   "custo_por_lado_bps": 1.331951830770005,
+   "maior_buraco_dias": 3.0,
+   "maior_salto": 0.01834275687268483
+  },
+  "USDCHF": {
+   "barras": 25924,
+   "de": "2010-01-01 00:00:00+00:00",
+   "ate": "2026-01-30 20:00:00+00:00",
+   "custo_por_lado_bps": 1.4538895982245,
+   "maior_buraco_dias": 3.0,
+   "maior_salto": 0.13738451580000388
+  },
+  "NZDUSD": {
+   "barras": 25919,
+   "de": "2010-01-01 00:00:00+00:00",
+   "ate": "2026-01-30 20:00:00+00:00",
+   "custo_por_lado_bps": 1.7614108640175672,
+   "maior_buraco_dias": 3.0,
+   "maior_salto": 0.0320819112627988
+  },
+  "XAUUSD": {
+   "barras": 25762,
+   "de": "2010-01-01 00:00:00+00:00",
+   "ate": "2026-01-30 20:00:00+00:00",
+   "custo_por_lado_bps": 1.928039938281348,
+   "maior_buraco_dias": 3.1666666666666665,
+   "maior_salto": 0.0616750370533341
+  }
+ },
+ "spreads": {
+  "EURUSD": {
+   "mediano_bps": 0.3263241622695399,
+   "p90_bps": 0.8317747184655261,
+   "horas": 34006
+  },
+  "GBPUSD": {
+   "mediano_bps": 0.7482167500783422,
+   "p90_bps": 1.5331920502099037,
+   "horas": 34005
+  },
+  "USDJPY": {
+   "mediano_bps": 0.40346984062942826,
+   "p90_bps": 1.4270294982269638,
+   "horas": 34007
+  },
+  "AUDUSD": {
+   "mediano_bps": 1.3880106722586554,
+   "p90_bps": 2.1325053581736673,
+   "horas": 33973
+  },
+  "USDCAD": {
+   "mediano_bps": 0.96390366154001,
+   "p90_bps": 2.0162619473275676,
+   "horas": 34004
+  },
+  "USDCHF": {
+   "mediano_bps": 1.2077791964490001,
+   "p90_bps": 2.4413292788610432,
+   "horas": 34006
+  },
+  "NZDUSD": {
+   "mediano_bps": 1.8228217280351346,
+   "p90_bps": 3.502872355330986,
+   "horas": 34001
+  },
+  "XAUUSD": {
+   "mediano_bps": 2.1560798765626963,
+   "p90_bps": 3.9909092343166455,
+   "horas": 32622
+  }
+ },
+ "fatores_da_simulacao": {
+  "escala": {
+   "media_16_64": 4.619585892794655,
+   "media_32_128": 3.2692207555531767,
+   "media_64_256": 2.321351932724896,
+   "media_128_512": 1.6402138978963021,
+   "rompimento_40": 36.882424316999995,
+   "rompimento_80": 37.95505662957546,
+   "rompimento_160": 39.18037095072967,
+   "rompimento_320": 40.08551882270658
+  },
+  "multiplicador_da_soma": 1.2670847230728157
+ }
+}
